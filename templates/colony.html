@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ca">
+<style>
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        padding: clamp(24px, 6vw, 88px);
+        background:
+                radial-gradient(ellipse at 80% 90%, #743d32, transparent 65%),
+                #101522;
+        color: #f8f4ec;
+        font: 1rem system-ui, sans-serif;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: clamp(3rem, 9vw, 7rem);
+        letter-spacing: -0.07em;
+    }
+
+    h2 { margin-bottom: 0; }
+    p { color: #d9cec5; }
+
+    button {
+        width: min(100%, 230px);
+        min-height: 110px;
+        margin: 12px 10px 0 0;
+        padding: 16px;
+        border: 1px solid #f4bb80;
+        border-radius: 14px;
+        background: #442c24;
+        color: #ffe1b4;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    button:enabled:hover {
+        background: #654033;
+    }
+
+    button:disabled {
+        border: 1px dashed #8491a6;
+        background: #212b3b;
+        color: #ced7e5;
+        cursor: default;
+    }
+
+    button.construit {
+        border: 1px solid #8ae6ba;
+        background: #173d34;
+        color: #baf8d8;
+        box-shadow: 0 0 22px #8ae6ba33;
+    }
+    .mapa {
+        position: relative;
+        width: min(100%, 1100px);
+        aspect-ratio: 3 / 2;
+        border: 1px solid #a76346;
+        border-radius: 22px;
+        background: #713a2c url("../static/images/colonia-mart.png") center / cover no-repeat;
+    }
+    .mapa button {
+        position: absolute;
+        top: 50%;
+        left: var(--posicio);
+        transform: translateX(-50%);
+        width: 26%;
+        min-height: 44px;
+        margin: 0;
+        padding: 8px;
+        font-size: clamp(.75rem, 1.4vw, 1rem);
+    }
+
+    #base { --posicio: 22%; }
+    #hivernacle { --posicio: 50%; }
+    #magatzem { --posicio: 80%; }
+    #barra-progres {
+        display: block;
+        width: min(100%, 280px);
+        height: 12px;
+        margin: 0 0 16px;
+        accent-color: #8ae6ba;
+    }
+</style>
+
+<head>
+    <meta charset="utf-8">
+    <title>CodePlanet</title>
+</head>
+<body>
+<h1>CodePlanet</h1>
+<h2>Mapa de la colònia</h2>
+<p id="progres" role="status">0 de 3 edificis construïts · Comença per la Base</p>
+<progress id="barra-progres" max="3" value="0" aria-label="Progrés de la colònia"></progress>
+
+<div class="mapa">
+    <button type="button" id="base">Base</button>
+    <button type="button" id="hivernacle" disabled>Hivernacle · Bloquejat</button>
+    <button type="button" id="magatzem" disabled>Magatzem · Bloquejat</button>
+</div>
+
+<script>
+    const base = document.querySelector("#base");
+    const hivernacle = document.querySelector("#hivernacle");
+
+    base.addEventListener("click", () => {
+        base.textContent = "Base · Construïda";
+        base.disabled = true;
+        base.classList.add("construit");
+        hivernacle.textContent = "Hivernacle";
+        hivernacle.disabled = false;
+    });
+    const magatzem = document.querySelector("#magatzem");
+
+    hivernacle.addEventListener("click", () => {
+        hivernacle.textContent = "Hivernacle · Construït";
+        hivernacle.disabled = true;
+        hivernacle.classList.add("construit");
+        magatzem.textContent = "Magatzem";
+        magatzem.disabled = false;
+    });
+
+    magatzem.addEventListener("click", () => {
+        magatzem.textContent = "Magatzem · Construït";
+        magatzem.disabled = true;
+        magatzem.classList.add("construit");
+    });
+    const progres = document.querySelector("#progres");
+
+    [base, hivernacle, magatzem].forEach((edifici) => {
+        edifici.addEventListener("click", () => {
+            const construits = document.querySelectorAll(".mapa .construit").length;
+            const missatges = [
+                "Comença per la Base",
+                "Següent edifici: Hivernacle",
+                "Següent edifici: Magatzem",
+                "Colònia completada!"
+            ];
+
+            progres.textContent = `${construits} de 3 edificis construïts · ${missatges[construits]}`;
+            document.querySelector("#barra-progres").value = construits;
+        });
+    });
+</script>
+</body>
+</html>
