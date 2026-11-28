@@ -9,7 +9,7 @@
       title: 'Base central',
       goal: 'Porta la caixa fins a la base i construeix l’edifici. El robot executa les instruccions en ordre.',
       building: 'Base central', scene: 'BASE CENTRAL', sim: 'robot', editor: 'sequence',
-      hint: 'Afegeix instruccions, canvia’n l’ordre amb ↑ ↓ o elimina-les amb ✕.',
+      hint: 'Afegeix instruccions, canvia’n l’ordre amb ↑ ↓ o elimina-les amb ✕. Clica una línia per veure’n la previsió.',
       grid: { w: 4, h: 3 },
       palette: ['dreta', 'esquerra', 'amunt', 'avall', 'recollir', 'construir'],
       cases: [

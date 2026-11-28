@@ -137,3 +137,17 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
   .panel { padding: .9rem; } .program-area { font-size: .85rem; } .controls .btn { flex: 1 1 100%; }
   .plant small { display: none; } .bins { grid-template-columns: 1fr; } .topbar { justify-content: flex-start; }
 }
+
+/* Previsualització tipus debugger (repte 1) */
+.code-line[role="button"] { cursor: pointer; }
+.code-line.selected { background: #fbbf2417; border-left-color: var(--warn); }
+.code-line.next { outline: 1.5px dashed var(--accent); outline-offset: -3px; }
+.code-line.next::after { content: "següent"; margin-right: .5rem; color: var(--accent-2); font: .72rem var(--ui); }
+.cell.ghost { border-color: var(--accent); border-style: dashed; background: #2dd4bf14; }
+.cell.ghost-bad { border-color: var(--err); border-style: dashed; background: #fb718526; }
+.pv-ghost { position: absolute; right: 4px; bottom: 2px; font-size: clamp(.9rem, 3vw, 1.3rem); opacity: .5; }
+.pv-arrow { position: absolute; top: 4px; right: 6px; z-index: 1; color: var(--accent-2); font-size: 1.4rem; font-weight: 800; }
+.pv-table { width: 100%; border-collapse: collapse; font: .88rem var(--code); }
+.pv-table th { color: var(--muted); font: 600 .75rem var(--ui); text-align: left; }
+.pv-table th, .pv-table td { padding: .2rem .5rem; border-bottom: 1px solid #ffffff12; }
+.pv-table td:nth-child(2) { color: var(--warn); } .pv-table td:nth-child(3) { color: var(--accent-2); }

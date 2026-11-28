@@ -11,7 +11,7 @@
   }
   const sim = CP.simulators[mission.sim], scene = $('simulation-scene'), trace = $('trace');
   const btn = { step: $('step-button'), run: $('execute-button'), reset: $('reset-button') };
-  let seq = [], slotVals = {};
+  let seq = [], slotVals = {}, sel = null;   // sel: línia seleccionada per a la previsualització
 
   /* ---------- Capçalera ---------- */
   $('mission-number').textContent = mission.number;
@@ -30,22 +30,41 @@
     seq.forEach((ins, i) => {
       const row = CP.h('div', 'code-line'); row.dataset.line = i + 1;
       row.append(CP.h('span', 'line-number', i + 1), CP.h('code', null, ins + '()'));
+      if (sim.preview) {
+        row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-pressed', String(sel === i));
+        if (sel === i) row.classList.add('selected');
+        if (sel !== null && sel + 1 === i) row.classList.add('next');
+        row.addEventListener('click', e => { if (!e.target.closest('.tool-btn')) select(i); });
+        row.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === row) { e.preventDefault(); select(i); } });
+      }
       const tools = CP.h('span', 'line-tools');
       [['↑', 'Moure amunt', () => move(i, -1), i === 0], ['↓', 'Moure avall', () => move(i, 1), i === seq.length - 1],
-       ['✕', 'Eliminar', () => { seq.splice(i, 1); changed(); }, false]].forEach(([t, label, fn, dis]) => {
+       ['✕', 'Eliminar', () => { seq.splice(i, 1); sel = null; changed(); }, false]].forEach(([t, label, fn, dis]) => {
         const b = CP.h('button', 'tool-btn', t); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label + ' ' + ins + '() línia ' + (i + 1));
         b.disabled = dis; b.addEventListener('click', fn); tools.appendChild(b);
       });
       row.appendChild(tools); area.appendChild(row);
     });
   }
-  function move(i, d) { [seq[i], seq[i + d]] = [seq[i + d], seq[i]]; changed(); }
+  function move(i, d) { [seq[i], seq[i + d]] = [seq[i + d], seq[i]]; sel = i + d; changed(); }
+
+  /* ---------- Previsualització (no toca el runner ni registra intents) ---------- */
+  function select(i) {
+    if (runner.started) runner.reset();
+    sel = sel === i ? null : i; renderSequence(); showPreview();
+  }
+  function showPreview() {
+    if (!sim.preview || sel === null || runner.started) return;
+    const p = sim.preview(seq, sel, mission.cases[0], mission);
+    sim.renderPreview(p);
+    setMsg(p.unreachable ? p.msg : 'Previsió de la línia ' + p.line + ': ' + p.msg + (p.err ? ' ⚠ Col·lisió o error previst.' : ''), p.err || p.unreachable ? 'error' : '');
+  }
 
   function buildPalette() {
     const pal = $('palette'); pal.hidden = false;
     mission.palette.forEach(ins => {
       const b = CP.h('button', 'palette-btn', ins + '()'); b.type = 'button';
-      b.addEventListener('click', () => { if (seq.length < 20) { seq.push(ins); changed(); } });
+      b.addEventListener('click', () => { if (seq.length < 20) { seq.push(ins); sel = seq.length - 1; changed(); } });
       pal.appendChild(b);
     });
   }
@@ -110,6 +129,7 @@
   const runner = CP.createRunner({
     mission, sim, getSelection: selection,
     onCaseStart(i, total) {
+      if (sel !== null) { sel = null; renderSequence(); }   // en executar, s’amaga la previsualització
       sim.mount(scene, mission.cases[i], mission); sceneLabel(i, total);
       const li = CP.h('li', 'trace-case', 'Cas ' + (i + 1) + ' de ' + total); trace.appendChild(li);
     },
@@ -138,7 +158,7 @@
 
   function changed() {
     if (mission.editor === 'sequence') renderSequence();
-    runner.reset();
+    runner.reset(); showPreview();
   }
 
   /* ---------- Inici ---------- */
