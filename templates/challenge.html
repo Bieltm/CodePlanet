@@ -1,180 +1,71 @@
-
 <!DOCTYPE html>
 <html lang="ca">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodePlanet · Repte</title>
 
-    <title>CodePlanet - Repte</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/challenge.css') }}">
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/challenge.css') }}">
-
-    <script defer
-            src="{{ url_for('static', filename='js/challenge.js') }}">
-    </script>
+    <script defer src="{{ url_for('static', filename='js/challenges.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/simulator.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/simulators/robot.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/simulators/greenhouse.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/simulators/warehouse.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/challenge.js') }}"></script>
 </head>
-
 <body>
 
-<main class="challenge-page" data-mission-id="{{ mission_id|default(2) }}">
+<main class="challenge-page"
+      data-mission-id="{{ mission_id|default(2) }}"
+      data-student-id="{{ student_id|default('', true) }}">
 
-    <!--CAPÇALERA-->
     <header class="topbar">
-        <a href="/colony" class="back-button">
-            ← Tornar a la colònia
-        </a>
-
+        <a href="/colony" class="back-button">← Tornar a la colònia</a>
         <div class="logo">CODEPLANET</div>
-
-        <div class="mission-number">
-            MISSIÓ <span id="mission-number">02</span>
-        </div>
+        <div class="mission-number">MISSIÓ <span id="mission-number">02</span></div>
     </header>
 
-
-    <!-- INFORMACIÓ DE LA MISSIÓ -->
     <section class="mission-intro">
-
-        <p class="eyebrow" id="mission-concept">
-            PROGRAMACIÓ · BUCLES
-        </p>
-
-        <h1 id="mission-title">
-            Automatitza l'hivernacle
-        </h1>
-
-        <p id="mission-description">
-            Configura el robot perquè regui totes les plantes
-            de la colònia sense haver de repetir manualment
-            cada instrucció.
-        </p>
-
+        <p class="eyebrow" id="mission-concept"></p>
+        <h1 id="mission-title"></h1>
+        <p id="mission-description"></p>
     </section>
 
-
-    <!-- ZONA PRINCIPAL DE TREBALL -->
     <section class="workspace">
-
-        <!-- EDITOR DE PROGRAMACIÓ -->
         <div class="panel editor-panel">
-
             <div class="panel-heading">
                 <h2>El teu programa</h2>
-                <span class="status-label">EDITOR</span>
+                <span class="status-label" id="editor-label">EDITOR</span>
             </div>
-
-            <div id="program-area" class="program-area">
-
-                <!-- Contingut provisional de demostració -->
-
-                <div class="code-line">
-                    <span class="line-number">1</span>
-                    <code>i = 0</code>
-                </div>
-
-                <div class="code-line">
-                    <span class="line-number">2</span>
-                    <code>while [ CONDICIÓ ]:</code>
-                </div>
-
-                <div class="code-line indented">
-                    <span class="line-number">3</span>
-                    <code>regar(plantes[i])</code>
-                </div>
-
-                <div class="code-line indented">
-                    <span class="line-number">4</span>
-                    <code>[ ACTUALITZACIÓ ]</code>
-                </div>
-
-            </div>
-
-            <p class="editor-hint">
-                Completa les instruccions per fer funcionar el robot.
-            </p>
-
+            <div id="palette" class="palette" hidden aria-label="Instruccions disponibles"></div>
+            <div id="program-area" class="program-area"></div>
+            <p class="editor-hint" id="editor-hint"></p>
         </div>
 
-
-        <!-- SIMULACIÓ VISUAL -->
         <div class="panel simulation-panel">
-
             <div class="panel-heading">
                 <h2>Simulació</h2>
-                <span class="status-label">HIVERNACLE</span>
+                <span class="status-label" id="scene-label"></span>
             </div>
-
-            <div id="simulation-scene" class="scene">
-
-                <div class="plant-list">
-
-                    <div class="plant" data-index="0">
-                        <span>🌱</span>
-                        <small>Planta 1</small>
-                    </div>
-
-                    <div class="plant" data-index="1">
-                        <span>🌱</span>
-                        <small>Planta 2</small>
-                    </div>
-
-                    <div class="plant" data-index="2">
-                        <span>🌱</span>
-                        <small>Planta 3</small>
-                    </div>
-
-                    <div class="plant" data-index="3">
-                        <span>🌱</span>
-                        <small>Planta 4</small>
-                    </div>
-
-                </div>
-
-                <div class="robot">
-                    🤖
-                    <span>Robot de reg</span>
-                </div>
-
-            </div>
-
-            <p id="simulation-message">
-                El robot està esperant les instruccions.
-            </p>
-
+            <div id="simulation-scene" class="scene"></div>
+            <p id="simulation-message" class="sim-message" aria-live="polite"></p>
         </div>
-
     </section>
 
-
-    <!-- BOTONS DE CONTROL -->
     <section class="controls">
-
-        <button id="step-button" disabled>
-            Pas a pas
-        </button>
-
-        <button id="execute-button" disabled>
-            Executar programa
-        </button>
-
-        <button id="reset-button" disabled>
-            Reiniciar
-        </button>
-
+        <button id="step-button" class="btn" disabled>Pas a pas</button>
+        <button id="execute-button" class="btn btn-primary" disabled>Executar programa</button>
+        <button id="reset-button" class="btn" disabled>Reiniciar</button>
     </section>
 
-
-    <!-- RESULTATS I MISSATGES -->
     <section class="panel feedback-panel">
-
-        <h2>Resultat de l'execució</h2>
-
-        <div id="feedback" aria-live="polite">
-            Aquí apareixeran els resultats i les pistes
-            quan executis el programa.
+        <h2>Resultat de l’execució</h2>
+        <div id="feedback" class="feedback" aria-live="polite">
+            Completa el programa i executa’l per veure el resultat.
         </div>
-
+        <ol id="trace" class="trace"></ol>
+        <a id="colony-link" class="btn btn-primary" href="/colony" hidden>Tornar a la colònia</a>
     </section>
 
 </main>

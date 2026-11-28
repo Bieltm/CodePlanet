@@ -1,0 +1,72 @@
+/* Repte 3 · Condicionals i lògica. Simulador determinista (sense eval). */
+(function (g) {
+  const CP = g.CP = g.CP || {}; CP.simulators = CP.simulators || {};
+  const OPS = { and: (a, n) => a && n, or: (a, n) => a || n, andnot: (a, n) => a && !n };
+  const DESTS = ['hivernacle', 'reciclatge', 'taller'];
+  const expected = r => (r.tipus === 'aigua' ? (r.net ? 'hivernacle' : 'reciclatge') : 'taller');
+  const mk = c => c.items.map(([nom, tipus, net], id) => ({ id, nom, tipus, net }));
+  const label = r => r.nom + ' (net=' + (r.net ? 'True' : 'False') + ')';
+  let ctx = null;
+
+  function simulate(sel, c) {
+    const items = mk(c), sent = [], frames = [], wrong = [];
+    const push = (line, msg, extra) => frames.push({ line, msg, state: { items, sent: sent.slice(), current: null, ...(extra && extra.st) }, ...(extra && extra.f) });
+    push(null, 'Cinta amb ' + items.length + ' recursos.');
+    for (const r of items) {
+      push(1, 'Següent recurs: ' + label(r) + '.', { st: { current: r.id } });
+      const aigua = r.tipus === 'aigua', cond = OPS[sel.op](aigua, r.net);
+      push(2, 'if tipus == "aigua" ' + (sel.op === 'andnot' ? 'and not' : sel.op) + ' net → ' + (cond ? 'Vertader' : 'Fals') + '.', { st: { current: r.id } });
+      let dest, line;
+      if (cond) { dest = sel.d1; line = 3; }
+      else {
+        push(4, 'elif tipus == "aigua" → ' + (aigua ? 'Vertader' : 'Fals') + '.', { st: { current: r.id } });
+        if (aigua) { dest = sel.d2; line = 5; } else { dest = 'taller'; line = 7; }
+      }
+      const ok = dest === expected(r);
+      sent.push({ id: r.id, dest, ok }); if (!ok) wrong.push({ r, dest });
+      push(line, 'enviar(' + r.nom + ', "' + dest + '")' + (ok ? '.' : ' ✕ destí incorrecte.'), { st: { current: r.id }, f: ok ? {} : { error: true } });
+    }
+    let err = null, hint = '';
+    if (wrong.length) {
+      const w = wrong[0];
+      err = sel.op === 'or' ? 'wrong_operator' : 'wrong_destination';
+      hint = err === 'wrong_operator'
+        ? 'Hi ha recursos que entren a la primera condició quan no tocava, com «' + label(w.r) + '». Pensa què fa l’operador amb tipus i net.'
+        : 'El recurs «' + label(w.r) + '» ha anat a "' + w.dest + '". Comprova quin destí correspon a cada branca.';
+      push(null, wrong.length + ' recurs(os) mal classificats.', { f: { error: true } });
+    } else push(null, 'Tots els recursos classificats correctament.');
+    return { frames, ok: !err, errorType: err, hint };
+  }
+
+  function mount(el, c) {
+    el.innerHTML = ''; el.className = 'scene scene-warehouse';
+    const belt = CP.h('div', 'belt'), bins = CP.h('div', 'bins'), binEls = {};
+    DESTS.forEach(d => {
+      const b = CP.h('div', 'bin'); b.dataset.dest = d;
+      b.append(CP.h('strong', null, d), CP.h('div', 'bin-items')); bins.appendChild(b); binEls[d] = b.lastChild;
+    });
+    el.append(CP.h('div', 'hud', 'Cinta transportadora'), belt, bins); ctx = { c, belt, binEls };
+  }
+
+  function chip(r, cls) {
+    const e = CP.h('div', 'item ' + cls);
+    e.append(CP.h('span', null, (r.tipus === 'aigua' ? '💧' : '🔧') + ' ' + r.nom), CP.h('small', null, 'tipus="' + r.tipus + '" · net=' + (r.net ? 'True' : 'False')));
+    return e;
+  }
+
+  function render(f) {
+    const st = f.state, done = new Map(st.sent.map(s => [s.id, s]));
+    ctx.belt.textContent = '';
+    st.items.forEach(r => { if (!done.has(r.id)) ctx.belt.appendChild(chip(r, st.current === r.id ? 'current' : '')); });
+    if (!ctx.belt.childNodes.length) ctx.belt.appendChild(CP.h('span', 'belt-empty', 'Cinta buida'));
+    DESTS.forEach(d => ctx.binEls[d].textContent = '');
+    st.sent.forEach(s => {
+      const r = st.items[s.id], e = chip(r, s.ok ? 'ok' : 'bad');
+      e.firstChild.textContent = (s.ok ? '✓ ' : '✕ ') + e.firstChild.textContent;
+      ctx.binEls[s.dest].appendChild(e);
+    });
+  }
+
+  CP.simulators.warehouse = { simulate, mount, render, idle: c => ({ line: null, msg: 'La cinta espera instruccions.', state: { items: mk(c), sent: [], current: null } }) };
+  if (typeof module !== 'undefined') module.exports = CP.simulators.warehouse;
+})(typeof window !== 'undefined' ? window : globalThis);
