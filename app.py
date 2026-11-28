@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, jsonify
 from database import get_db, init_db, close_db
+from ai import generate_hint
 
 app = Flask(__name__)
 app.teardown_appcontext(close_db)
@@ -160,6 +161,38 @@ def stats():
         errors=[dict(r) for r in errors],
     )
 
+@app.post("/api/hint")
+def hint():
+    d = payload()
+    s, m = ids(d)
+    options = d.get("selected_options", {})
+    current_error = d.get("error_type")
+
+    if not valid_ids(s, m):
+        return error("Identificadors invàlids")
+    if not exists("students", s) or not exists("missions", m):
+        return error("Alumne o missió inexistent", 404)
+
+    db = get_db()
+    mission = db.execute(
+        "SELECT title, concept FROM missions WHERE id=?", (m,)
+    ).fetchone()
+    prev_rows = db.execute(
+        """SELECT error_type FROM attempts
+           WHERE student_id=? AND mission_id=? AND success=0
+           ORDER BY id DESC LIMIT 5""",
+        (s, m),
+    ).fetchall()
+    previous_errors = [r["error_type"] for r in prev_rows if r["error_type"]]
+
+    result = generate_hint(
+        mission["title"],
+        mission["concept"],
+        options,
+        previous_errors,
+        current_error,
+    )
+    return jsonify(result), 200
 
 if __name__ == "__main__":
     app.run(debug=True)

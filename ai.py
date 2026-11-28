@@ -1,0 +1,91 @@
+import json
+import os
+import urllib.request
+import urllib.error
+
+FALLBACK_HINTS = {
+    "WRONG_ORDER": (
+        "Revisa l'ordre lògic: algunes accions necessiten que una altra s'hagi completat abans.",
+        "Possible confusió en les precondicions de la seqüència.",
+    ),
+    "INDEX_OUT_OF_BOUNDS": (
+        "Fixa't en l'últim valor que pren l'índex i compara'l amb la longitud de la llista.",
+        "Error de límit (off-by-one) en la condició del bucle.",
+    ),
+    "INFINITE_LOOP": (
+        "Comprova si la variable de control canvia realment a cada volta del bucle.",
+        "Manca d'actualització de la variable d'iteració o condició sempre certa.",
+    ),
+    "INCOMPLETE_TRAVERSAL": (
+        "Sembla que queden elements sense processar. Revisa de quant en quant avança l'índex o on s'atura.",
+        "Increment massa gran o límit del bucle massa curt.",
+    ),
+    "WRONG_CONDITION": (
+        "Torna a mirar quin tipus de recurs ha d'anar a cada lloc dins del condicional.",
+        "Condició de classificació invertida o incorrecta.",
+    ),
+}
+
+
+def generate_hint(mission_title, concept, selected_options, previous_errors, current_error=None):
+    api_key = os.environ.get("AI_API_KEY")
+    api_url = os.environ.get("AI_API_URL", "https://api.openai.com/v1/chat/completions")
+    model = os.environ.get("AI_MODEL", "gpt-4o-mini")
+
+    fallback_hint, fallback_hyp = FALLBACK_HINTS.get(
+        current_error,
+        (
+            "Observa pas a pas com canvien les variables en la traça per detectar on es desvia el programa.",
+            "Error conceptual general en la configuració de la missió.",
+        ),
+    )
+
+    if not api_key:
+        return {"hint": fallback_hint, "hypothesis": fallback_hyp, "source": "fallback"}
+
+    system_prompt = (
+        "Ets un tutor de programació per a un videojoc educatiu (CodePlanet). "
+        "Respon SEMPRE en català i en format JSON estricte amb dues claus: "
+        "'hint' (una pista breu d'1 o 2 frases per guiar l'alumne SENSE donar mai el codi ni la resposta correcta) "
+        "i 'hypothesis' (una frase breu per al professor sobre quin error conceptual té l'alumne)."
+    )
+
+    user_context = {
+        "mission": mission_title,
+        "concept": concept,
+        "selected_options": selected_options,
+        "current_error": current_error,
+        "previous_errors_history": previous_errors,
+    }
+
+    payload = {
+        "model": model,
+        "temperature": 0.4,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": json.dumps(user_context, ensure_ascii=False)},
+        ],
+    }
+
+    req = urllib.request.Request(
+        api_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            content = json.loads(data["choices"][0]["message"]["content"])
+            return {
+                "hint": content.get("hint", fallback_hint),
+                "hypothesis": content.get("hypothesis", fallback_hyp),
+                "source": "ai",
+            }
+    except (urllib.error.URLError, KeyError, json.JSONDecodeError, TimeoutError):
+        return {"hint": fallback_hint, "hypothesis": fallback_hyp, "source": "fallback"}
