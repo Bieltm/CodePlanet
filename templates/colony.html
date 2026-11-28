@@ -84,6 +84,89 @@
         margin: 0 0 16px;
         accent-color: #8ae6ba;
     }
+    .mapa button:enabled:not(.construit)::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: #ffd08e;
+        box-shadow: 0 0 10px #ffad57;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .mapa button:enabled:not(.construit)::before {
+            animation: balisa 1.8s ease-out infinite;
+        }
+    }
+
+    @keyframes balisa {
+        from { box-shadow: 0 0 0 0 #ffad57bb; }
+        to   { box-shadow: 0 0 0 7px #ffad5700; }
+    }
+    body {
+        padding: 28px max(20px, calc((100% - 1100px) / 2)) 32px;
+    }
+
+    h1 {
+        font-size: clamp(2.4rem, 6vw, 4rem);
+        line-height: 1.05;
+    }
+
+    h2 {
+        margin-top: 16px;
+    }
+
+    .mapa {
+        box-shadow: 0 16px 50px #080b1280, inset 0 0 48px #160b0755;
+    }
+    .mapa {
+        aspect-ratio: 16 / 9;
+        background-size: 100% auto;
+        background-position: center top;
+    }
+
+    .mapa button {
+        top: 59%;
+    }
+    .mapa:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) {
+        border-color: #8ae6ba;
+        box-shadow: 0 0 36px #8ae6ba55, 0 16px 50px #080b1280;
+    }
+
+    body:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) #progres {
+        color: #baf8d8;
+        font-weight: 700;
+    }
+    .insignies {
+        display: none;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .insignies li {
+        display: none;
+        padding: 6px 12px;
+        border: 1px solid #449c7c;
+        border-radius: 999px;
+        background: #173d34;
+        color: #baf8d8;
+        font-size: .9rem;
+    }
+
+    .mapa:has(.construit) + .insignies {
+        display: flex;
+    }
+
+    .mapa:has(#base.construit) + .insignies .insignia-base,
+    .mapa:has(#hivernacle.construit) + .insignies .insignia-hivernacle,
+    .mapa:has(#magatzem.construit) + .insignies .insignia-magatzem {
+        display: block;
+    }
 </style>
 
 <head>
@@ -102,49 +185,12 @@
     <button type="button" id="hivernacle" disabled>Hivernacle · Bloquejat</button>
     <button type="button" id="magatzem" disabled>Magatzem · Bloquejat</button>
 </div>
+<ul class="insignies" aria-label="Insígnies de la colònia">
+    <li class="insignia-base">✓ Seqüències</li>
+    <li class="insignia-hivernacle">✓ Bucles</li>
+    <li class="insignia-magatzem">✓ Arrays i condicionals</li>
+</ul>
 
-<script>
-    const base = document.querySelector("#base");
-    const hivernacle = document.querySelector("#hivernacle");
 
-    base.addEventListener("click", () => {
-        base.textContent = "Base · Construïda";
-        base.disabled = true;
-        base.classList.add("construit");
-        hivernacle.textContent = "Hivernacle";
-        hivernacle.disabled = false;
-    });
-    const magatzem = document.querySelector("#magatzem");
-
-    hivernacle.addEventListener("click", () => {
-        hivernacle.textContent = "Hivernacle · Construït";
-        hivernacle.disabled = true;
-        hivernacle.classList.add("construit");
-        magatzem.textContent = "Magatzem";
-        magatzem.disabled = false;
-    });
-
-    magatzem.addEventListener("click", () => {
-        magatzem.textContent = "Magatzem · Construït";
-        magatzem.disabled = true;
-        magatzem.classList.add("construit");
-    });
-    const progres = document.querySelector("#progres");
-
-    [base, hivernacle, magatzem].forEach((edifici) => {
-        edifici.addEventListener("click", () => {
-            const construits = document.querySelectorAll(".mapa .construit").length;
-            const missatges = [
-                "Comença per la Base",
-                "Següent edifici: Hivernacle",
-                "Següent edifici: Magatzem",
-                "Colònia completada!"
-            ];
-
-            progres.textContent = `${construits} de 3 edificis construïts · ${missatges[construits]}`;
-            document.querySelector("#barra-progres").value = construits;
-        });
-    });
-</script>
 </body>
 </html>
