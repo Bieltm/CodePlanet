@@ -20,45 +20,42 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 function updateColonyMap(completed, assigned) {
-    const missions = [1, 2, 3];
+    const edificis = [
+        { missio: 1, id: "base", nom: "Base", acabat: "Construïda" },
+        { missio: 2, id: "hivernacle", nom: "Hivernacle", acabat: "Construït" },
+        { missio: 3, id: "magatzem", nom: "Magatzem", acabat: "Construït" }
+    ];
 
-    missions.forEach((missionId) => {
-        // Busca l'element per data-mission="1" o per id="building-1"
-        const el =
-            document.querySelector(`[data-mission="${missionId}"]`) ||
-            document.getElementById(`building-${missionId}`);
+    let construits = 0;
 
-        if (!el) return;
+    for (const edifici of edificis) {
+        const boto = document.getElementById(edifici.id);
+        const fet = completed.includes(edifici.missio);
+        const reforc = assigned.includes(edifici.missio);
+        const disponible = edifici.missio === 1
+            || completed.includes(edifici.missio - 1)
+            || reforc;
 
-        const isCompleted = completed.includes(missionId);
-        const isAssigned = assigned.includes(missionId);
-        // La missió 1 sempre està disponible; la resta es desbloquegen en completar l'anterior o si el professor l'assigna
-        const isAvailable =
-            missionId === 1 || completed.includes(missionId - 1) || isAssigned;
+        if (fet) construits += 1;
 
-        // Neteja estats previs
-        el.classList.remove("locked", "available", "completed", "assigned");
+        boto.classList.toggle("construit", fet);
+        boto.disabled = !reforc && (fet || !disponible);
+        boto.textContent = reforc
+            ? `${edifici.nom} · Reforç assignat`
+            : fet
+                ? `${edifici.nom} · ${edifici.acabat}`
+                : disponible
+                    ? edifici.nom
+                    : `${edifici.nom} · Bloquejat`;
 
-        if (isCompleted) {
-            el.classList.add("completed");
-        } else if (isAvailable) {
-            el.classList.add("available");
-        } else {
-            el.classList.add("locked");
-        }
+        boto.onclick = () => {
+            window.location.assign(`/challenge/${edifici.missio}`);
+        };
+    }
 
-        if (isAssigned) {
-            el.classList.add("assigned");
-            el.title = "Reforç assignat pel professor";
-        }
-
-        // Navegació cap al repte corresponent si no està bloquejat
-        el.addEventListener("click", () => {
-            if (isCompleted || isAvailable) {
-                window.location.href = `/challenge/${missionId}`;
-            } else {
-                alert("Completa la missió anterior per desbloquejar aquest edifici.");
-            }
-        });
-    });
+    const total = edificis.length;
+    const final = construits === total ? " · Colònia completada!" : "";
+    document.querySelector("#progres").textContent =
+        `${construits} de ${total} edificis construïts${final}`;
+    document.querySelector("#barra-progres").value = construits;
 }

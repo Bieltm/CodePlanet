@@ -191,48 +191,6 @@
     <li class="insignia-magatzem">✓ Arrays i condicionals</li>
 </ul>
 
-<script>
-    const base = document.querySelector("#base");
-    const hivernacle = document.querySelector("#hivernacle");
 
-    base.addEventListener("click", () => {
-        base.textContent = "Base · Construïda";
-        base.disabled = true;
-        base.classList.add("construit");
-        hivernacle.textContent = "Hivernacle";
-        hivernacle.disabled = false;
-    });
-    const magatzem = document.querySelector("#magatzem");
-
-    hivernacle.addEventListener("click", () => {
-        hivernacle.textContent = "Hivernacle · Construït";
-        hivernacle.disabled = true;
-        hivernacle.classList.add("construit");
-        magatzem.textContent = "Magatzem";
-        magatzem.disabled = false;
-    });
-
-    magatzem.addEventListener("click", () => {
-        magatzem.textContent = "Magatzem · Construït";
-        magatzem.disabled = true;
-        magatzem.classList.add("construit");
-    });
-    const progres = document.querySelector("#progres");
-
-    [base, hivernacle, magatzem].forEach((edifici) => {
-        edifici.addEventListener("click", () => {
-            const construits = document.querySelectorAll(".mapa .construit").length;
-            const missatges = [
-                "Comença per la Base",
-                "Següent edifici: Hivernacle",
-                "Següent edifici: Magatzem",
-                "Colònia completada!"
-            ];
-
-            progres.textContent = `${construits} de 3 edificis construïts · ${missatges[construits]}`;
-            document.querySelector("#barra-progres").value = construits;
-        });
-    });
-</script>
 </body>
 </html>
