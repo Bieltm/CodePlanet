@@ -84,6 +84,27 @@
         margin: 0 0 16px;
         accent-color: #8ae6ba;
     }
+    .mapa button:enabled:not(.construit)::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 8px;
+        border-radius: 50%;
+        background: #ffd08e;
+        box-shadow: 0 0 10px #ffad57;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .mapa button:enabled:not(.construit)::before {
+            animation: balisa 1.8s ease-out infinite;
+        }
+    }
+
+    @keyframes balisa {
+        from { box-shadow: 0 0 0 0 #ffad57bb; }
+        to   { box-shadow: 0 0 0 7px #ffad5700; }
+    }
 </style>
 
 <head>
