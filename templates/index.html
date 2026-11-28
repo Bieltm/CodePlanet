@@ -47,13 +47,101 @@
         a:hover, a:focus-visible {
             background: #baf8d8;
         }
+        form input {
+            box-sizing: border-box;
+            width: min(100%, 320px);
+            margin-top: 6px;
+            padding: 12px 14px;
+            border: 1px solid #8695a8;
+            border-radius: 10px;
+            background: #141b29;
+            color: #f8f4ec;
+            font: inherit;
+        }
+
+        form input::placeholder {
+            color: #aeb9c8;
+        }
+
+        form button {
+            margin-top: 8px;
+            padding: 14px 22px;
+            border: 0;
+            border-radius: 10px;
+            background: #8ae6ba;
+            color: #10251d;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        form button:hover {
+            background: #baf8d8;
+        }
+
+        form input:focus-visible,
+        form button:focus-visible {
+            outline: 2px solid #8ae6ba;
+            outline-offset: 3px;
+        }
     </style>
 </head>
 <body>
 <main>
     <h1>CodePlanet</h1>
     <p>La teva missió és construir una colònia a Mart. Supera un repte de programació per activar cada edifici.</p>
-    <a href="colony.html">Entrar a la colònia</a>
+    <form action="colony.html">
+        <p>
+            <label for="alias">Àlies d’alumne</label><br>
+            <input id="alias" type="text" placeholder="Pilot01" required>
+        </p>
+        <p>
+            <label for="classe">Classe</label><br>
+            <input id="classe" type="text" placeholder="A" required>
+        </p>
+        <button type="submit">Entrar a la colònia</button>
+    </form>
 </main>
+<script>
+    const formulari = document.querySelector("form");
+    const botoEntrada = formulari.querySelector("button");
+
+    formulari.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const name = document.querySelector("#alias").value.trim();
+        const class_name = document.querySelector("#classe").value.trim();
+
+        if (!name || !class_name) {
+            alert("Omple l’àlies i la classe.");
+            return;
+        }
+
+        botoEntrada.disabled = true;
+
+        try {
+            const resposta = await fetch("/api/students", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, class_name })
+            });
+
+            if (!resposta.ok) {
+                throw new Error(`Error del servidor (${resposta.status})`);
+            }
+
+            const { student_id } = await resposta.json();
+            if (!Number.isInteger(student_id)) {
+                throw new Error("El servidor no ha retornat un identificador vàlid.");
+            }
+
+            localStorage.setItem("student_id", String(student_id));
+            window.location.assign("/colony");
+        } catch (error) {
+            alert(`No s’ha pogut registrar l’alumne. ${error.message}`);
+            botoEntrada.disabled = false;
+        }
+    });
+</script>
 </body>
 </html>
