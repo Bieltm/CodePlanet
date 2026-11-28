@@ -194,5 +194,12 @@ def hint():
     )
     return jsonify(result), 200
 
+    @app.route("/challenge/<int:mission_id>")
+    def challenge(mission_id):
+        return render_template(
+            "challenge.html",
+            mission_id=mission_id
+        )
+
 if __name__ == "__main__":
     app.run(debug=True)
