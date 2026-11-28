@@ -1,57 +1,38 @@
 /* ==========================================================================
    CodePlanet · static/css/challenge.css
-   Estil compartit de la pantalla de reptes (missions 01, 02, 03...).
-   Sense frameworks ni CDN. Variables CSS + classes d'estat.
-
-   IMPORTANT: els selectors són una proposta. Abans de lliurar, cal mapar-los
-   amb els IDs / classes / data-attributes reals de templates/challenge.html
-   (veure la taula al final del fitxer). No s'ha de canviar el HTML que el JS
-   fa servir: millor adaptar aquest CSS al HTML que no pas al revés.
+   Adaptat al HTML real de templates/challenge.html.
+   Selectors: .challenge-page, .topbar, .mission-intro, .workspace, .panel,
+   .program-area, .code-line, .scene, .plant-list, .plant, .robot, .controls,
+   .feedback-panel. No toca IDs ni data-attributes (els fa servir el JS).
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   1. Variables (si la colònia ja té variables pròpies, substitueix-les aquí)
-   -------------------------------------------------------------------------- */
 :root {
-    /* Color */
-    --cp-bg:            #0b1620;   /* fons de la pantalla */
-    --cp-bg-deep:       #07101a;   /* editor i traça */
-    --cp-surface:       #12212e;   /* panells */
-    --cp-surface-2:     #1a2d3d;   /* elements elevats */
+    --cp-bg:            #0b1620;
+    --cp-bg-deep:       #07101a;
+    --cp-surface:       #12212e;
+    --cp-surface-2:     #1a2d3d;
     --cp-border:        #27445a;
     --cp-text:          #e6f1f5;
     --cp-text-muted:    #93aab8;
-    --cp-accent:        #2dd4bf;   /* turquesa CodePlanet */
+    --cp-accent:        #2dd4bf;
     --cp-accent-strong: #5eead4;
-    --cp-accent-ink:    #04221f;   /* text sobre turquesa */
+    --cp-accent-ink:    #04221f;
     --cp-ok:            #4ade80;
     --cp-warn:          #fbbf24;
     --cp-error:         #fb7185;
 
-    /* Tipografia */
     --cp-font-ui:   "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
-    --cp-font-code: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas,
-    "SF Mono", Menlo, monospace;
+    --cp-font-code: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
 
-    /* Espaiat i forma */
     --cp-gap:       1.25rem;
     --cp-radius:    12px;
     --cp-radius-sm: 8px;
     --cp-shadow:    0 10px 30px rgba(0, 0, 0, 0.35);
-    --cp-focus:     0 0 0 3px rgba(94, 234, 212, 0.55);
 }
 
-/* --------------------------------------------------------------------------
-   2. Base de la pantalla
-   -------------------------------------------------------------------------- */
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-body,
-.challenge-page {
+body {
     margin: 0;
     min-height: 100vh;
     background:
@@ -64,6 +45,8 @@ body,
 }
 
 .challenge-page {
+    display: grid;
+    gap: var(--cp-gap);
     width: 100%;
     max-width: 1180px;
     margin: 0 auto;
@@ -72,28 +55,23 @@ body,
 
 .challenge-page h1,
 .challenge-page h2,
-.challenge-page h3,
-.challenge-page p {
-    margin: 0;
-}
+.challenge-page p { margin: 0; }
 
-/* --------------------------------------------------------------------------
-   3. Capçalera: retorn, missió, concepte i objectiu
-   -------------------------------------------------------------------------- */
-.challenge-header {
-    display: grid;
-    gap: 0.6rem;
-    margin-bottom: var(--cp-gap);
-    padding-bottom: var(--cp-gap);
+/* ---------- Capçalera ---------- */
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
     border-bottom: 1px solid var(--cp-border);
 }
 
-.back-link {
-    justify-self: start;
+.back-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.35rem 0.75rem;
+    padding: 0.4rem 0.9rem;
     border: 1px solid var(--cp-border);
     border-radius: 999px;
     color: var(--cp-text-muted);
@@ -101,51 +79,50 @@ body,
     text-decoration: none;
     transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
-
-.back-link:hover {
+.back-button:hover {
     color: var(--cp-accent-strong);
     border-color: var(--cp-accent);
     background: rgba(45, 212, 191, 0.08);
 }
 
-.mission-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--cp-text-muted);
-    font-size: 0.9rem;
+.logo {
+    color: var(--cp-accent-strong);
+    font-weight: 800;
+    letter-spacing: 0.12em;
 }
 
 .mission-number {
-    padding: 0.15rem 0.6rem;
+    padding: 0.2rem 0.75rem;
     border-radius: 999px;
     background: var(--cp-accent);
     color: var(--cp-accent-ink);
+    font-size: 0.9rem;
     font-weight: 700;
 }
 
-.mission-concept {
+/* ---------- Informació de la missió ---------- */
+.mission-intro { display: grid; gap: 0.5rem; }
+
+.eyebrow {
     color: var(--cp-accent-strong);
+    font-size: 0.9rem;
     font-weight: 600;
 }
 
-.challenge-title {
+.mission-intro h1 {
     font-size: clamp(1.7rem, 4vw, 2.5rem);
     line-height: 1.15;
     font-weight: 800;
     letter-spacing: -0.01em;
 }
 
-.challenge-goal {
+#mission-description {
     max-width: 62ch;
     color: var(--cp-text-muted);
 }
 
-/* --------------------------------------------------------------------------
-   4. Disposició: 2 columnes a escriptori, 1 a pantalles estretes
-   -------------------------------------------------------------------------- */
-.challenge-layout {
+/* ---------- Àrea de treball: 2 columnes ---------- */
+.workspace {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--cp-gap);
@@ -160,170 +137,102 @@ body,
     padding: 1.1rem 1.25rem 1.25rem;
 }
 
-.panel-title {
+.panel-heading {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.75rem;
     margin-bottom: 0.9rem;
-    font-size: 1.05rem;
-    font-weight: 700;
 }
+.panel-heading h2 { font-size: 1.1rem; font-weight: 700; }
 
-.panel-subtitle {
+.status-label {
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--cp-border);
+    border-radius: 999px;
     color: var(--cp-text-muted);
-    font-size: 0.85rem;
-    font-weight: 400;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
 }
 
-/* El resultat ocupa tot l'ample sota les dues columnes */
-.result-panel {
-    grid-column: 1 / -1;
-}
-
-/* --------------------------------------------------------------------------
-   5. Editor de codi: monoespai, indentació real, números de línia
-   -------------------------------------------------------------------------- */
-.code-editor {
-    margin: 0;
+/* ---------- Editor de codi ---------- */
+.program-area {
     padding: 0.75rem 0;
     background: var(--cp-bg-deep);
     border: 1px solid var(--cp-border);
     border-radius: var(--cp-radius-sm);
     font-family: var(--cp-font-code);
     font-size: 0.98rem;
-    line-height: 2;
     overflow-x: auto;
-    counter-reset: line;
 }
 
 .code-line {
     display: flex;
     align-items: center;
-    min-height: 2rem;
+    min-height: 2.2rem;
     padding-right: 1rem;
-    white-space: pre;            /* conserva la indentació real */
+    white-space: pre;
     border-left: 3px solid transparent;
 }
 
-/* Número de línia automàtic (si el HTML ja el posa, usa .line-no i treu això) */
-.code-line::before {
-    counter-increment: line;
-    content: counter(line);
-    flex: 0 0 2.6rem;
+.code-line code {
+    font-family: inherit;
+    color: var(--cp-text);
+}
+
+.line-number {
+    flex: 0 0 2.8rem;
     padding-right: 0.9rem;
     text-align: right;
     color: #5b7a8c;
     user-select: none;
 }
 
-.code-line .line-no {
-    flex: 0 0 2.6rem;
-    padding-right: 0.9rem;
-    text-align: right;
-    color: #5b7a8c;
-    user-select: none;
-}
-.code-line:has(.line-no)::before {
-    content: none;
-}
+.code-line.indented { padding-left: 4ch; }
+.code-line.indented-2 { padding-left: 8ch; }
 
-/* Indentació: .indent-1 = 4 espais */
-.code-line.indent-1 { padding-left: 2ch; }
-.code-line.indent-2 { padding-left: 4ch; }
-
-.code-line.is-active {
+.code-line.is-active,
+.code-line.active {
     background: rgba(45, 212, 191, 0.12);
     border-left-color: var(--cp-accent);
 }
 
-/* Sintaxi bàsica */
-.tok-keyword { color: #c4b5fd; font-weight: 600; }
-.tok-func    { color: #7dd3fc; }
-.tok-number  { color: #fcd34d; }
-.tok-var     { color: var(--cp-text); }
-
-/* --------------------------------------------------------------------------
-   6. Espais seleccionables (CONDICIÓ / ACTUALITZACIÓ)
-      Funciona amb <select>, <button> o <span role="button">.
-   -------------------------------------------------------------------------- */
-.code-slot {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+/* Espais seleccionables (CONDICIÓ / ACTUALITZACIÓ), siguin <select>,
+   <button> o <span> afegits pel JS dins de .code-line */
+.code-slot,
+.slot,
+.code-line select,
+.code-line button {
+    display: inline-block;
     min-width: 9ch;
     margin: 0 0.35ch;
     padding: 0.1rem 0.6rem;
     background: rgba(251, 191, 36, 0.1);
     color: var(--cp-warn);
-    border: 1.5px dashed var(--cp-warn);   /* la vora discontínua ja indica "buit" sense dependre del color */
+    border: 1.5px dashed var(--cp-warn);   /* discontínua = buit */
     border-radius: 6px;
     font: inherit;
-    line-height: 1.6;
     cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    transition: background 0.15s, border-color 0.15s;
 }
+.code-line select { background-color: var(--cp-surface-2); }
 
-.code-slot:hover {
-    background: rgba(251, 191, 36, 0.2);
-}
+.code-slot:hover,
+.slot:hover,
+.code-line button:hover { background: rgba(251, 191, 36, 0.2); }
 
-.code-slot.is-filled,
-.code-slot.is-selected {
+.code-slot.is-filled, .code-slot.filled, .code-slot.selected,
+.slot.is-filled, .slot.filled, .slot.selected {
     background: rgba(45, 212, 191, 0.14);
     color: var(--cp-accent-strong);
-    border: 1.5px solid var(--cp-accent);   /* vora contínua = ple */
+    border: 1.5px solid var(--cp-accent);  /* contínua = ple */
 }
 
-.code-slot.is-wrong {
+.code-slot.is-wrong, .code-slot.wrong,
+.slot.is-wrong, .slot.wrong {
     background: rgba(251, 113, 133, 0.14);
     color: var(--cp-error);
     border: 1.5px solid var(--cp-error);
-}
-
-.code-slot:disabled,
-.code-slot[aria-disabled="true"] {
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-select.code-slot {
-    appearance: auto;
-    background-color: var(--cp-surface-2);
-}
-
-/* Llista d'opcions (si les opcions es mostren com a botons separats) */
-.option-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.9rem;
-    padding: 0;
-    list-style: none;
-}
-
-.option-btn {
-    padding: 0.45rem 0.8rem;
-    background: var(--cp-surface-2);
-    color: var(--cp-text);
-    border: 1px solid var(--cp-border);
-    border-radius: var(--cp-radius-sm);
-    font-family: var(--cp-font-code);
-    font-size: 0.92rem;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-}
-
-.option-btn:hover {
-    border-color: var(--cp-accent);
-}
-
-.option-btn[aria-pressed="true"],
-.option-btn.is-selected {
-    background: var(--cp-accent);
-    color: var(--cp-accent-ink);
-    border-color: var(--cp-accent);
-    font-weight: 700;
 }
 
 .editor-hint {
@@ -332,16 +241,21 @@ select.code-slot {
     font-size: 0.92rem;
 }
 
-/* --------------------------------------------------------------------------
-   7. Simulació: hivernacle amb plantes en graella
-   -------------------------------------------------------------------------- */
-.sim-grid {
+/* ---------- Simulació ---------- */
+.scene {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: var(--cp-bg-deep);
+    border: 1px solid var(--cp-border);
+    border-radius: var(--cp-radius-sm);
+}
+
+.plant-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
     gap: 0.75rem;
-    margin: 0 0 1rem;
-    padding: 0;
-    list-style: none;
 }
 
 .plant {
@@ -349,73 +263,57 @@ select.code-slot {
     display: grid;
     justify-items: center;
     gap: 0.2rem;
-    padding: 1.1rem 0.5rem 0.7rem;
-    background: var(--cp-bg-deep);
+    padding: 1.5rem 0.5rem 0.7rem;
+    background: var(--cp-surface);
     border: 2px solid var(--cp-border);
     border-radius: var(--cp-radius-sm);
     text-align: center;
     transition: border-color 0.2s, background 0.2s, transform 0.2s;
 }
+.plant > span { font-size: 1.9rem; line-height: 1; }
+.plant small { color: var(--cp-text-muted); font-size: 0.85rem; }
 
-.plant-icon {
-    font-size: 1.9rem;
-    line-height: 1;
-}
-
-.plant-name {
-    font-size: 0.85rem;
-    color: var(--cp-text-muted);
-}
-
-/* Índex visible a cada planta */
-.plant-index {
+/* Índex visible, llegit del data-index existent: [0] [1] [2] [3] */
+.plant::before {
+    content: "[" attr(data-index) "]";
     position: absolute;
-    top: 0.35rem;
-    left: 0.5rem;
+    top: 0.4rem;
+    left: 0.55rem;
     font-family: var(--cp-font-code);
     font-size: 0.8rem;
     color: var(--cp-text-muted);
 }
 
-/* Estat de reg: text + icona, no només color */
-.plant-status {
-    min-height: 1.2em;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--cp-text-muted);
-}
-
-.plant.is-active {
+/* Estats (el JS ha d'afegir una d'aquestes classes) */
+.plant.is-active, .plant.active {
     border-color: var(--cp-accent);
     background: rgba(45, 212, 191, 0.1);
     transform: translateY(-3px);
 }
+.plant.is-active::after, .plant.active::after {
+    content: "robot aquí";
+    position: absolute;
+    top: 0.4rem;
+    right: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--cp-accent-strong);
+}
 
-.plant.is-watered {
+.plant.is-watered, .plant.watered {
     border-color: var(--cp-ok);
     background: rgba(74, 222, 128, 0.1);
 }
-.plant.is-watered .plant-status {
-    color: var(--cp-ok);
-}
-.plant.is-watered .plant-status::before {
-    content: "✓ ";
-}
+.plant.is-watered small::before, .plant.watered small::before { content: "✓ regada · "; color: var(--cp-ok); }
 
-.plant.is-error {
+.plant.is-error, .plant.error {
     border-color: var(--cp-error);
     border-style: dashed;
     background: rgba(251, 113, 133, 0.1);
 }
-.plant.is-error .plant-status {
-    color: var(--cp-error);
-}
-.plant.is-error .plant-status::before {
-    content: "✕ ";
-}
+.plant.is-error small::before, .plant.error small::before { content: "✕ error · "; color: var(--cp-error); }
 
-/* Robot */
 .robot {
+    justify-self: start;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -426,45 +324,25 @@ select.code-slot {
     font-size: 0.92rem;
 }
 
-/* Estat de la simulació: valor de i i missatge */
-.sim-status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem 1rem;
-    margin-bottom: 1rem;
+#simulation-message {
     padding: 0.6rem 0.8rem;
     background: var(--cp-bg-deep);
     border: 1px solid var(--cp-border);
     border-radius: var(--cp-radius-sm);
+    color: var(--cp-text-muted);
     font-size: 0.95rem;
 }
 
-.var-value {
-    padding: 0.1rem 0.55rem;
-    background: var(--cp-surface-2);
-    border-radius: 6px;
-    color: var(--cp-warn);
-    font-family: var(--cp-font-code);
-    font-weight: 700;
-}
-
-/* --------------------------------------------------------------------------
-   8. Controls: pas a pas, executar, reiniciar
-   -------------------------------------------------------------------------- */
+/* ---------- Controls ---------- */
 .controls {
     display: flex;
     flex-wrap: wrap;
     gap: 0.6rem;
 }
 
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    min-height: 44px;                     /* mida mínima tàctil */
-    padding: 0.55rem 1.1rem;
+.controls button {
+    min-height: 44px;
+    padding: 0.55rem 1.2rem;
     background: var(--cp-surface-2);
     color: var(--cp-text);
     border: 1.5px solid var(--cp-border);
@@ -474,39 +352,27 @@ select.code-slot {
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
+.controls button:hover:not(:disabled) { border-color: var(--cp-accent); background: #213a4d; }
+.controls button:active:not(:disabled) { transform: translateY(1px); }
 
-.btn:hover:not(:disabled) {
-    border-color: var(--cp-accent);
-    background: #213a4d;
-}
-
-.btn:active:not(:disabled) {
-    transform: translateY(1px);
-}
-
-.btn-primary {
+#execute-button:not(:disabled) {
     background: var(--cp-accent);
     color: var(--cp-accent-ink);
     border-color: var(--cp-accent);
 }
+#execute-button:hover:not(:disabled) { background: var(--cp-accent-strong); border-color: var(--cp-accent-strong); }
 
-.btn-primary:hover:not(:disabled) {
-    background: var(--cp-accent-strong);
-    border-color: var(--cp-accent-strong);
-}
-
-/* Desactivat: opac, cursor i línia tallada → no depèn només del color */
-.btn:disabled,
-.btn[aria-disabled="true"] {
+/* Desactivat: opac + vora discontínua + cursor, no només color */
+.controls button:disabled {
     opacity: 0.45;
-    cursor: not-allowed;
     border-style: dashed;
+    cursor: not-allowed;
 }
 
-/* --------------------------------------------------------------------------
-   9. Resultat, traça i pista
-   -------------------------------------------------------------------------- */
-.result {
+/* ---------- Resultat ---------- */
+.feedback-panel h2 { margin-bottom: 0.8rem; font-size: 1.1rem; font-weight: 700; }
+
+#feedback {
     padding: 0.85rem 1rem;
     background: var(--cp-bg-deep);
     border: 1px solid var(--cp-border);
@@ -514,152 +380,41 @@ select.code-slot {
     border-radius: var(--cp-radius-sm);
     color: var(--cp-text-muted);
 }
+#feedback.is-success, #feedback.success { border-left-color: var(--cp-ok);    color: var(--cp-text); }
+#feedback.is-error,   #feedback.error   { border-left-color: var(--cp-error); color: var(--cp-text); }
+#feedback.is-hint,    #feedback.hint    { border-left-color: var(--cp-warn);  color: var(--cp-text); }
 
-.result.is-success {
-    border-left-color: var(--cp-ok);
-    color: var(--cp-text);
-}
-.result.is-success::before {
-    content: "✓ Correcte. ";
-    color: var(--cp-ok);
-    font-weight: 700;
-}
-
-.result.is-error {
-    border-left-color: var(--cp-error);
-    color: var(--cp-text);
-}
-.result.is-error::before {
-    content: "✕ Error. ";
-    color: var(--cp-error);
-    font-weight: 700;
-}
-
-.trace-list {
-    display: grid;
-    gap: 0.35rem;
-    margin: 0.8rem 0 0;
-    padding: 0;
-    list-style: none;
-    max-height: 14rem;
-    overflow-y: auto;
+#feedback ul, #feedback ol {
+    margin: 0.6rem 0 0;
+    padding-left: 1.2rem;
     font-family: var(--cp-font-code);
     font-size: 0.9rem;
 }
 
-.trace-item {
-    padding: 0.3rem 0.6rem;
-    background: var(--cp-surface);
-    border-radius: 6px;
-    color: var(--cp-text-muted);
-}
-
-.trace-item.is-current {
-    background: rgba(45, 212, 191, 0.12);
-    color: var(--cp-text);
-}
-
-.trace-item.is-error {
-    background: rgba(251, 113, 133, 0.12);
-    color: var(--cp-error);
-}
-
-.hint {
-    margin-top: 0.8rem;
-    padding: 0.7rem 0.9rem;
-    background: rgba(251, 191, 36, 0.08);
-    border: 1px solid rgba(251, 191, 36, 0.4);
-    border-radius: var(--cp-radius-sm);
-    color: var(--cp-text);
-    font-size: 0.95rem;
-}
-
-.hint[hidden] {
-    display: none;
-}
-
-/* --------------------------------------------------------------------------
-   10. Accessibilitat: focus visible, moviment reduït, text només per lectors
-   -------------------------------------------------------------------------- */
+/* ---------- Accessibilitat ---------- */
 a:focus-visible,
 button:focus-visible,
 select:focus-visible,
-[role="button"]:focus-visible,
 [tabindex]:focus-visible {
     outline: 2px solid var(--cp-accent-strong);
     outline-offset: 2px;
-    box-shadow: var(--cp-focus);
-}
-
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+    box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        transition: none !important;
-        animation: none !important;
-    }
-    .plant.is-active {
-        transform: none;
-    }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+    .plant.is-active, .plant.active { transform: none; }
 }
 
-/* --------------------------------------------------------------------------
-   11. Responsive
-   -------------------------------------------------------------------------- */
+/* ---------- Responsive ---------- */
 @media (max-width: 860px) {
-    .challenge-layout {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .result-panel {
-        grid-column: auto;
-    }
+    .workspace { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {
-    .panel {
-        padding: 0.9rem;
-    }
-
-    .code-editor {
-        font-size: 0.88rem;
-    }
-
-    .controls .btn {
-        flex: 1 1 100%;
-    }
-
-    .sim-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .panel { padding: 0.9rem; }
+    .program-area { font-size: 0.88rem; }
+    .controls button { flex: 1 1 100%; }
+    .plant-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .topbar { justify-content: flex-start; }
 }
-
-/* ==========================================================================
-   MAPA DE SELECTORS (adapta'l al HTML real de challenge.html)
-   --------------------------------------------------------------------------
-   .challenge-page      contenidor <main> de tota la pantalla
-   .challenge-header    <header> amb retorn, missió, títol i objectiu
-   .back-link           enllaç "Tornar a la colònia"
-   .mission-number      "Missió 02"      .mission-concept  "Programació · Bucles"
-   .challenge-layout    grid de dos panells + resultat
-   .panel               "El teu programa" i "Simulació"
-   .code-editor         <pre>/<div> amb les línies de codi
-   .code-line           cada línia (.indent-1 / .indent-2 per indentar)
-   .code-slot           espai CONDICIÓ / ACTUALITZACIÓ (select o botó)
-   .sim-grid > .plant   graella de plantes (.is-active / .is-watered / .is-error)
-   .sim-status          valor de i i estat del robot
-   .controls > .btn     Pas a pas, Executar programa, Reiniciar
-   .result-panel        .result (.is-success / .is-error), .trace-list, .hint
-   ========================================================================== */
