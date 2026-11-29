@@ -52,6 +52,7 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 ### Estat actual
 - `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`), `CLAUDE.md` (`2f8e005`), robot amb 2 casos (3r i 4t eliminats) i codi/estructures diferents per nivell al Centre logístic (`elif` / `nested` / `sequential`).
 - `main` també inclou el merge de `pau`: nivell recomanat al missatge del professor, columnes `level` a missatges/recomanacions/reinicis i `/challenge/<id>?level=N` per obrir el nivell assignat.
+- En curs a `feature/hivernacle-nivells`: nivell 1 «Reg amb patró» (parells/senars amb `i += 2`) i nivell 2 «Reg per fileres» (bucle niat `f`/`i`), amb temes visuals i animacions diferents. Encara no fusionat a `main`.
 - Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 3r i el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas de la caixa a `(0,0)` o el 4t cas, mira quina branca tens activa abans de canviar res.
 - El codi `OVERHEAT` es manté al backend per compatibilitat, però el reactor simple ja no el pot generar.
 
