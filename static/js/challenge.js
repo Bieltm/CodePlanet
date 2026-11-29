@@ -26,7 +26,10 @@
       levelSelect.options[i].disabled = !isAllowed(i);
     }
   }
-  const activeCases = () => levels[activeLevel].cases;
+  const allCases = () => levels[activeLevel].cases;
+  const perCase = () => !!active.perCase;
+  let caseIndex = 0;   // cas actual als nivells que s'executen d'un en un
+  const activeCases = () => perCase() ? [allCases()[caseIndex]] : allCases();
   const isFinalLevel = () => activeLevel === levels.length - 1;
   let active = { ...mission, ...levels[activeLevel] }, sim = CP.simulators[active.sim];
   const scene = $('simulation-scene'), trace = $('trace');
@@ -85,6 +88,7 @@
     active = { ...mission, ...levels[activeLevel] };
     sim = CP.simulators[active.sim];
     if (!sim) { feedback.textContent = 'No s’ha pogut carregar aquest repte.'; return; }
+    caseIndex = 0;   // cada nivell comença pel seu primer cas
     renderHeader();
     buildEditor();
     runner.reset();
@@ -133,7 +137,7 @@
   }
   function showPreview() {
     if (!sim.preview || sel === null || runner.started) return;
-    const p = sim.preview(seq, sel, active.cases[0], active);
+    const p = sim.preview(seq, sel, activeCases()[0], active);
     sim.renderPreview(p);
     const warning = p.hint ? ' ⚠ ' + p.hint : p.err ? ' ⚠ Col·lisió o error previst.' : '';
     setMsg(p.unreachable ? p.msg : 'Previsió de la línia ' + p.line + ': ' + p.msg + warning,
@@ -206,6 +210,8 @@
   function setMsg(text, kind) { const m = $('simulation-message'); m.textContent = text; m.className = 'sim-message' + (kind ? ' ' + kind : ''); }
   function setFeedback(html, kind) { feedback.className = 'feedback' + (kind ? ' ' + kind : ''); feedback.textContent = html; }
   function sceneLabel(ci, total) { $('scene-label').textContent = levels[activeLevel].nom + ' · ' + active.scene + (ci != null ? ' · CAS ' + (ci + 1) + '/' + total : ''); }
+  // Als nivells cas per cas el runner només veu un cas; etiqueta i traça mostren la posició real.
+  function casePos(i, total) { return perCase() ? { i: caseIndex, total: allCases().length } : { i, total }; }
 
   /* ---------- Intents (API existent) ---------- */
   // El backend només accepta aquests tipus d’error (app.py: ERRORS); els simuladors usen noms propis.
@@ -242,8 +248,9 @@
     mission: () => active, sim: () => sim, cases: activeCases, getSelection: selection,
     onCaseStart(i, total, c) {
       if (sel !== null) { sel = null; renderSequence(); }   // en executar, s’amaga la previsualització
-      sim.mount(scene, c, active); sceneLabel(i, total);
-      const li = CP.h('li', 'trace-case', 'Cas ' + (i + 1) + ' de ' + total); trace.appendChild(li);
+      const pos = casePos(i, total);
+      sim.mount(scene, c, active); sceneLabel(pos.i, pos.total);
+      const li = CP.h('li', 'trace-case', 'Cas ' + (pos.i + 1) + ' de ' + pos.total); trace.appendChild(li);
     },
     onFrame(f) {
       sim.render(f); highlight(f.line); setMsg(f.msg, f.error ? 'error' : '');
@@ -253,26 +260,41 @@
     async onFinish(res) {
       lastError = res.errorType ? (ERROR_MAP[res.errorType] || res.errorType) : null;   // mateix codi que el backend i la IA
       const finalLevel = isFinalLevel();
+      // Nivells cas per cas: cada cas demana un programa diferent, així que passar un cas
+      // no tanca el nivell; es mostra el següent i es deixa modificar el codi abans d'executar-lo.
+      const moreCases = res.success && perCase() && caseIndex < allCases().length - 1;
+      let nextMsg = null;
       if (res.success) {
-        setFeedback(finalLevel
-          ? 'Repte superat! Tots els nivells funcionen: ' + active.building + ' desbloquejat.'
-          : levels[activeLevel].nom + ' superat! Prova el següent nivell.', 'success');
+        if (moreCases) {
+          nextMsg = 'Cas ' + (caseIndex + 1) + ' superat! Modifica el programa i torna a executar per al cas ' + (caseIndex + 2) + '.';
+          setFeedback(nextMsg, 'success');
+        } else {
+          setFeedback(finalLevel
+            ? 'Repte superat! Tots els nivells funcionen: ' + active.building + ' desbloquejat.'
+            : levels[activeLevel].nom + ' superat! Prova el següent nivell.', 'success');
+        }
       } else setFeedback(res.hint, 'error');
       updateControls();
-      // Cada nivell superat desbloqueja el següent; només l'últim desbloqueja l'edifici.
-      const problem = await postAttempt(res.success, res.errorType);
-      if (res.success) {
+      // Fallades sempre registrades (tutor i profe); l'èxit només es registra en tancar el nivell.
+      const problem = (!res.success || !moreCases) ? await postAttempt(res.success, res.errorType) : null;
+      if (res.success && !moreCases) {
         passed.push(activeLevel);
         unlocked = firstPending();
         syncLevelOptions();
       }
-      if (res.success && finalLevel) $('colony-link').hidden = false;
+      if (res.success && !moreCases && finalLevel) $('colony-link').hidden = false;
       if (problem) { const li = CP.h('li', 'warn', 'L’intent no s’ha pogut registrar (' + problem + ').'); trace.appendChild(li); }
+      if (moreCases) {
+        caseIndex++;
+        runner.reset();   // mostra el cas següent en estat inicial, amb el programa encara editable
+        setFeedback(nextMsg, 'success');
+      }
     },
     onReset() {
       lastError = null; trace.textContent = ''; $('colony-link').hidden = true; highlight(null);
       const c0 = activeCases()[0], idle = sim.idle(c0, active);
-      sim.mount(scene, c0, active); sim.render(idle); sceneLabel(0, activeCases().length);
+      const pos = casePos(0, activeCases().length);
+      sim.mount(scene, c0, active); sim.render(idle); sceneLabel(pos.i, pos.total);
       setMsg(idle.msg);
       setFeedback('Completa el programa i executa’l per veure el resultat.');
     },
