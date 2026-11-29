@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         const me = await res.json();
         document.querySelector("#alumne").textContent =
-            `${me.student.name} · ID ${me.student.student_code}`;
+            `${me.student.name} · ${me.student.class_name} · ID ${me.student.student_code}`;
         updateColonyMap(me.completed || [], me.assigned || []);
     } catch (err) {
         console.error("No s'ha pogut carregar el progrés:", err);
