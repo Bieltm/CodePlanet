@@ -107,6 +107,11 @@
             <input id="student-code" type="text" placeholder="pilot01" autocomplete="username"
                    minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]+" required>
         </p>
+        <p>
+            <label for="classe">Classe</label><br>
+            <input id="classe" type="text" placeholder="1r A" autocomplete="off"
+                   maxlength="60" required>
+        </p>
         <p id="form-error" class="form-error" role="alert"></p>
         <button type="submit">Entrar a la colònia</button>
     </form>
@@ -122,8 +127,9 @@
 
         const name = document.querySelector("#nom").value.trim();
         const student_code = document.querySelector("#student-code").value.trim();
-        if (!name || !student_code) {
-            missatge.textContent = "Omple el nom i l’ID d’alumne.";
+        const class_name = document.querySelector("#classe").value.trim();
+        if (!name || !student_code || !class_name) {
+            missatge.textContent = "Omple el nom, l’ID d’alumne i la classe.";
             return;
         }
 
@@ -132,7 +138,7 @@
             const resposta = await fetch("/api/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, student_code })
+                body: JSON.stringify({ name, student_code, class_name })
             });
             const dades = await resposta.json().catch(() => ({}));
             if (!resposta.ok) {

@@ -13,9 +13,6 @@ from flask import Flask, render_template, request, jsonify, session, redirect
 from database import get_db, init_db, close_db, normalitzar_nom
 from ai import generate_hint
 
-DEFAULT_CLASS = "General"  # el login no demana classe
-
-
 def secret_key():
     """SECRET_KEY del .env; si falta, se'n genera una de segura i es desa al .env."""
     key = os.environ.get("SECRET_KEY")
@@ -46,7 +43,7 @@ def current_student():
     if sid is None:
         return None
     row = get_db().execute(
-        "SELECT id, name, student_code, class_name FROM students WHERE id=?", (sid,)
+        "SELECT id, name, class_name, student_code FROM students WHERE id=?", (sid,)
     ).fetchone()
     if row is None:
         session.clear()
@@ -108,16 +105,20 @@ def login():
         return error("El nom és obligatori (màxim 60 caràcters)")
     if not isinstance(code, str) or not CODE_RE.fullmatch(code.strip()):
         return error("L'ID ha de tenir entre 3 i 32 caràcters (lletres, números, - o _)")
+    class_name = d.get("class_name")
+    clean_class = " ".join(class_name.split()) if isinstance(class_name, str) else ""
+    if not clean_class or len(clean_class) > 60:
+        return error("La classe és obligatòria (màxim 60 caràcters)")
     code, norm = code.strip().casefold(), normalitzar_nom(clean)
     db = get_db()
-    find = "SELECT id, name, name_norm FROM students WHERE student_code=?"
+    find = "SELECT id, name, class_name, name_norm FROM students WHERE student_code=?"
     row = db.execute(find, (code,)).fetchone()
     created = row is None
     if created:
         try:
             cur = db.execute(
                 "INSERT INTO students (name, class_name, student_code, name_norm) VALUES (?, ?, ?, ?)",
-                (clean, DEFAULT_CLASS, code, norm),
+                (clean, clean_class, code, norm),
             )
             db.commit()
             student_id, shown = cur.lastrowid, clean
@@ -127,11 +128,15 @@ def login():
     if not created:
         if row["name_norm"] != norm:
             return error("Aquest ID ja pertany a un altre alumne. Revisa el nom o tria un altre ID.", 403)
+        if row["class_name"] != clean_class:
+            db.execute("UPDATE students SET class_name=? WHERE id=?", (clean_class, row["id"]))
+            db.commit()
         student_id, shown = row["id"], row["name"]
     session.clear()
     session["student_id"] = student_id
     session.permanent = True
-    return jsonify(student_id=student_id, name=shown, student_code=code, created=created), (201 if created else 200)
+    return jsonify(student_id=student_id, name=shown, class_name=clean_class,
+                   student_code=code, created=created), (201 if created else 200)
 
 
 @app.post("/api/logout")
@@ -425,7 +430,7 @@ def sent_messages():
 def teacher_recipients():
     db = get_db()
     students = db.execute(
-        "SELECT id, name, class_name FROM students ORDER BY name, id"
+        "SELECT id, name, student_code, class_name FROM students ORDER BY name, id"
     )
     classes = db.execute("SELECT DISTINCT class_name FROM students ORDER BY class_name")
     return jsonify(
@@ -441,7 +446,7 @@ def stats():
     sf = " WHERE s.class_name=?" if cls else ""
     sp = (cls,) if cls else ()
     students = db.execute(
-        f"""SELECT s.id, s.name, s.class_name,
+        f"""SELECT s.id, s.name, s.student_code, s.class_name,
            COUNT(DISTINCT CASE WHEN a.success=1 AND a.id > COALESCE((
                SELECT r.attempt_id FROM mission_resets r
                WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
@@ -467,7 +472,7 @@ def stats():
     )
     recent = db.execute(
         f"""SELECT h.id, h.created_at, s.id AS student_id, s.name AS student_name,
-           s.class_name, h.mission_id, h.error_type, h.student_question,
+           s.student_code, s.class_name, h.mission_id, h.error_type, h.student_question,
            h.hint_text, h.hypothesis, h.source
            FROM hints h JOIN students s ON s.id=h.student_id
            {sf} ORDER BY h.id DESC LIMIT 20""", sp

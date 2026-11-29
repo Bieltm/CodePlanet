@@ -28,11 +28,12 @@ function fillTable(selector, rows, columns, emptyText) {
 
 function renderStudents(students) {
     STUDENTS = students;
-    const body = fillTable("#students-table", students, 6, "Encara no hi ha alumnes.");
+    const body = fillTable("#students-table", students, 7, "Encara no hi ha alumnes.");
     if (!body) return;
     for (const s of students) {
         const tr = document.createElement("tr");
-        tr.append(cell(s.name), cell(s.class_name), cell(`${s.completed} / 3`), cell(s.failed_attempts));
+        tr.append(cell(s.name), cell(s.student_code || "—"), cell(s.class_name),
+            cell(`${s.completed} / 3`), cell(s.failed_attempts));
 
         const td = document.createElement("td");
         const box = document.createElement("div");
@@ -72,7 +73,7 @@ function updateRecipientOptions() {
     select.replaceChildren();
     if (target === "student") {
         for (const s of STUDENTS) {
-            select.append(new Option(`${s.name} (${s.class_name})`, String(s.id)));
+            select.append(new Option(`${s.name} (ID ${s.student_code || "—"}, ${s.class_name})`, String(s.id)));
         }
     } else if (target === "class") {
         for (const c of CLASSES) select.append(new Option(c, c));
@@ -135,7 +136,7 @@ function renderLogs(logs) {
         tag.textContent = l.source === "ai" ? "IA" : "Pista local";
         meta.append(
             tag,
-            ` ${l.student_name} (${l.class_name}) · ${missionName(l.mission_id)} · ${l.error_type || "sense error"} · ${l.created_at || ""}`
+            ` ${l.student_name} (ID ${l.student_code || "—"}, ${l.class_name}) · ${missionName(l.mission_id)} · ${l.error_type || "sense error"} · ${l.created_at || ""}`
         );
 
         const q = document.createElement("div");
@@ -168,7 +169,7 @@ async function assign(student, missionId, btn) {
             body: JSON.stringify({ student_id: student.id, mission_id: Number(missionId) }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        $("#status").textContent = `Reforç assignat: ${missionName(missionId)} → ${student.name}.`;
+        $("#status").textContent = `Reforç assignat: ${missionName(missionId)} → ${student.name} (ID ${student.student_code || "—"}).`;
     } catch (err) {
         $("#status").textContent = "No s'ha pogut assignar el reforç.";
         console.error(err);
