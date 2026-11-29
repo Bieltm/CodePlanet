@@ -9,6 +9,10 @@
     feedback.textContent = 'No s’ha pogut carregar aquest repte.';
     return;
   }
+  const levels = mission.levels || [{ nom: 'Nivell 0', cases: mission.cases }];
+  let activeLevel = 0;
+  const activeCases = () => levels[activeLevel].cases;
+  const isFinalLevel = () => activeLevel === levels.length - 1;
   const sim = CP.simulators[mission.sim], scene = $('simulation-scene'), trace = $('trace');
   const btn = { step: $('step-button'), run: $('execute-button'), reset: $('reset-button') };
   let seq = [], slotVals = {}, sel = null, lastError = null;   // sel: línia seleccionada per a la previsualització
@@ -105,7 +109,7 @@
 
   function setMsg(text, kind) { const m = $('simulation-message'); m.textContent = text; m.className = 'sim-message' + (kind ? ' ' + kind : ''); }
   function setFeedback(html, kind) { feedback.className = 'feedback' + (kind ? ' ' + kind : ''); feedback.textContent = html; }
-  function sceneLabel(ci, total) { $('scene-label').textContent = mission.scene + (ci != null ? ' · CAS ' + (ci + 1) + '/' + total : ''); }
+  function sceneLabel(ci, total) { $('scene-label').textContent = levels[activeLevel].nom + ' · ' + mission.scene + (ci != null ? ' · CAS ' + (ci + 1) + '/' + total : ''); }
 
   /* ---------- Intents (API existent) ---------- */
   // El backend només accepta aquests tipus d’error (app.py: ERRORS); els simuladors usen noms propis.
@@ -134,10 +138,10 @@
 
   /* ---------- Runner ---------- */
   const runner = CP.createRunner({
-    mission, sim, getSelection: selection,
-    onCaseStart(i, total) {
+    mission, sim, cases: activeCases, getSelection: selection,
+    onCaseStart(i, total, c) {
       if (sel !== null) { sel = null; renderSequence(); }   // en executar, s’amaga la previsualització
-      sim.mount(scene, mission.cases[i], mission); sceneLabel(i, total);
+      sim.mount(scene, c, mission); sceneLabel(i, total);
       const li = CP.h('li', 'trace-case', 'Cas ' + (i + 1) + ' de ' + total); trace.appendChild(li);
     },
     onFrame(f) {
@@ -147,18 +151,23 @@
     },
     async onFinish(res) {
       lastError = res.errorType ? (ERROR_MAP[res.errorType] || res.errorType) : null;   // mateix codi que el backend i la IA
+      const finalLevel = isFinalLevel();
       if (res.success) {
-        setFeedback('Repte superat! Tots els casos funcionen: ' + mission.building + ' desbloquejat.', 'success');
+        setFeedback(finalLevel
+          ? 'Repte superat! Tots els nivells funcionen: ' + mission.building + ' desbloquejat.'
+          : levels[activeLevel].nom + ' superat! Prova el següent nivell.', 'success');
       } else setFeedback(res.hint, 'error');
       updateControls();
-      const problem = await postAttempt(res.success, res.errorType);
-      if (res.success) $('colony-link').hidden = false;   // només un cop desat l’intent
+      // Els errors de qualsevol nivell es registren; només superar l'últim nivell desbloqueja l'edifici.
+      const problem = (res.success && !finalLevel) ? null : await postAttempt(res.success, res.errorType);
+      if (res.success && finalLevel) $('colony-link').hidden = false;
       if (problem) { const li = CP.h('li', 'warn', 'L’intent no s’ha pogut registrar (' + problem + ').'); trace.appendChild(li); }
     },
     onReset() {
       lastError = null; trace.textContent = ''; $('colony-link').hidden = true; highlight(null);
-      sim.mount(scene, mission.cases[0], mission); sim.render(sim.idle(mission.cases[0], mission)); sceneLabel(0, mission.cases.length);
-      setMsg(sim.idle(mission.cases[0], mission).msg);
+      const c0 = activeCases()[0], idle = sim.idle(c0, mission);
+      sim.mount(scene, c0, mission); sim.render(idle); sceneLabel(0, activeCases().length);
+      setMsg(idle.msg);
       setFeedback('Completa el programa i executa’l per veure el resultat.');
     },
     onState: updateControls
@@ -174,6 +183,12 @@
   btn.step.addEventListener('click', () => runner.step());
   btn.run.addEventListener('click', () => runner.play());
   btn.reset.addEventListener('click', () => runner.reset());
+  const levelSelect = $('level-select');
+  levels.forEach((level, i) => levelSelect.append(new Option(level.nom, String(i))));
+  levelSelect.addEventListener('change', () => {
+    activeLevel = Number(levelSelect.value);
+    runner.reset();
+  });
   /* ---------- Pista de la IA (POST /api/hint); no toca el runner ni registra intents ---------- */
   function readableSelection() {   // text llegible (no claus internes) per al tutor
     if (mission.editor === 'sequence') return seq.map(i => i + '()');
