@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS attempts (
 CREATE TABLE IF NOT EXISTS assignments (
                                            student_id INTEGER NOT NULL,
                                            mission_id INTEGER NOT NULL,
-                                           PRIMARY KEY (student_id, mission_id),
+                                           level INTEGER NOT NULL DEFAULT 0,
+                                           PRIMARY KEY (student_id, mission_id, level),
     FOREIGN KEY (student_id) REFERENCES students(id),
     FOREIGN KEY (mission_id) REFERENCES missions(id)
     );
@@ -69,6 +70,7 @@ CREATE TABLE IF NOT EXISTS messages (
     student_id INTEGER,
     class_name TEXT,
     mission_id INTEGER,
+    level INTEGER,
     body TEXT NOT NULL,
     recipient_count INTEGER NOT NULL DEFAULT 0,
     teacher_id INTEGER,
@@ -98,6 +100,7 @@ CREATE TABLE IF NOT EXISTS mission_resets (
     mission_id INTEGER NOT NULL,
     message_id INTEGER NOT NULL,
     attempt_id INTEGER NOT NULL DEFAULT 0,
+    level INTEGER,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (student_id) REFERENCES students(id),
     FOREIGN KEY (mission_id) REFERENCES missions(id),

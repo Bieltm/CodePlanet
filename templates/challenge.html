@@ -21,7 +21,9 @@
 <main class="challenge-page"
       data-mission-id="{{ mission_id|default(2) }}"
       data-student-id="{{ student_id|default('', true) }}"
-      data-completed-levels="{{ completed_levels|default([])|join(',') }}">
+      data-completed-levels="{{ completed_levels|default([])|join(',') }}"
+      data-assigned-levels="{{ assigned_levels|default([])|join(',') }}"
+      data-requested-level="{{ requested_level if requested_level is not none else '' }}">
 
     <header class="topbar">
         <a href="/colony" class="back-button">← Tornar a la colònia</a>

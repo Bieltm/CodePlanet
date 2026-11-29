@@ -12,11 +12,19 @@
   }
   const levels = mission.levels || [{ nom: 'Nivell 0', cases: mission.cases }];
   const passed = (main.dataset.completedLevels || '').split(',').filter(Boolean).map(Number);
+  const assignedLevels = (main.dataset.assignedLevels || '').split(',').filter(Boolean).map(Number);
+  const requestedRaw = main.dataset.requestedLevel || '';
+  const requested = requestedRaw === '' ? -1 : Number(requestedRaw);
   const firstPending = () => {
     const i = levels.findIndex((_, n) => !passed.includes(n));
     return i === -1 ? levels.length - 1 : i;
   };
   let unlocked = firstPending(), activeLevel = unlocked;
+  // Una recomanació del professor desbloqueja i obre directament el seu nivell.
+  if (assignedLevels.includes(requested)) {
+    unlocked = Math.max(unlocked, requested);
+    activeLevel = requested;
+  }
   const isAllowed = i => i <= unlocked || passed.includes(i);
   const levelLabel = i => levels[i].nom + (isAllowed(i) ? '' : ' · Bloquejat');
   // L'etiqueta i l'estat desactivat s'actualitzen junts en desbloquejar un nivell.

@@ -18,14 +18,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const me = await res.json();
         document.querySelector("#alumne").textContent =
             `${me.student.name} · ${me.student.class_name} · ID ${me.student.student_code}`;
-        updateColonyMap(me.completed || [], me.assigned || []);
+        updateColonyMap(me.completed || [], me.assigned || [], me.assigned_levels || {});
         await loadBustia();
     } catch (err) {
         console.error("No s'ha pogut carregar el progrés:", err);
     }
 });
 
-function updateColonyMap(completed, assigned) {
+function updateColonyMap(completed, assigned, assignedLevels = {}) {
     const edificis = [
         { missio: 1, id: "base", nom: "Base", acabat: "Construïda" },
         { missio: 2, id: "hivernacle", nom: "Hivernacle", acabat: "Construït" },
@@ -38,6 +38,7 @@ function updateColonyMap(completed, assigned) {
         const boto = document.getElementById(edifici.id);
         const fet = completed.includes(edifici.missio);
         const reforc = assigned.includes(edifici.missio);
+        const nivells = assignedLevels[String(edifici.missio)] || [];
         const disponible = edifici.missio === 1
             || completed.includes(edifici.missio - 1)
             || reforc;
@@ -47,7 +48,7 @@ function updateColonyMap(completed, assigned) {
         boto.classList.toggle("construit", fet);
         boto.disabled = !reforc && (fet || !disponible);
         boto.textContent = reforc
-            ? `${edifici.nom} · Reforç assignat`
+            ? `${edifici.nom} · Reforç assignat${nivells.length ? ` · Nivell ${nivells.join(", ")}` : ""}`
             : fet
                 ? `${edifici.nom} · ${edifici.acabat}`
                 : disponible
@@ -55,7 +56,8 @@ function updateColonyMap(completed, assigned) {
                     : `${edifici.nom} · Bloquejat`;
 
         boto.onclick = () => {
-            window.location.assign(`/challenge/${edifici.missio}`);
+            const nivell = nivells.length ? `?level=${nivells[0]}` : "";
+            window.location.assign(`/challenge/${edifici.missio}${nivell}`);
         };
     }
 
@@ -99,7 +101,7 @@ async function loadBustia() {
             article.className = "missatge" + (m.read ? " llegit" : "");
             const meta = document.createElement("div");
             meta.className = "meta";
-            meta.textContent = `${m.created_at || ""}${m.mission_title ? ` · ${m.mission_title}` : ""}${m.read ? "" : " · Nou"}`;
+            meta.textContent = `${m.created_at || ""}${m.mission_title ? ` · ${m.mission_title}` : ""}${m.level == null ? "" : ` · Nivell ${m.level}`}${m.read ? "" : " · Nou"}`;
             const cos = document.createElement("p");
             cos.className = "cos";
             cos.textContent = m.body;
@@ -110,7 +112,8 @@ async function loadBustia() {
                 btn.textContent = "Anar a l'activitat";
                 btn.addEventListener("click", async () => {
                     await markRead(m.id);
-                    window.location.assign(`/challenge/${m.mission_id}`);
+                    const nivell = m.level == null ? "" : `?level=${m.level}`;
+                     window.location.assign(`/challenge/${m.mission_id}${nivell}`);
                 });
                 article.append(btn);
             }

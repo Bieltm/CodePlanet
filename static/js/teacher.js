@@ -105,7 +105,9 @@ function renderMessages(rows) {
         tr.append(
             cell(m.created_at || ""),
             cell(m.recipient_label || m.recipient_type),
-            cell(m.mission_title || "—"),
+            cell(m.mission_title
+                ? `${m.mission_title}${m.level == null ? "" : ` · Nivell ${m.level}`}`
+                : "—"),
             cell(m.body),
             cell(`${m.read_count} / ${m.recipient_count}`)
         );
@@ -197,7 +199,12 @@ async function loadMissions() {
         select.replaceChildren(new Option("Cap (només missatge)", ""));
         for (const m of missions) select.append(new Option(m.title, String(m.id)));
         select.value = current;
+        syncMessageLevel();
     } catch (err) { console.error(err); }
+}
+
+function syncMessageLevel() {
+    $("#message-level").disabled = !Number($("#message-mission").value);
 }
 
 async function loadRecipients() {
@@ -249,7 +256,10 @@ async function sendMessage(ev) {
     if (target === "student") data.student_id = Number($("#message-recipient").value);
     if (target === "class") data.class_name = $("#message-recipient").value;
     const missionId = Number($("#message-mission").value);
-    if (missionId) data.mission_id = missionId;
+    if (missionId) {
+        data.mission_id = missionId;
+        data.level = Number($("#message-level").value);
+    }
 
     btn.disabled = true;
     status.textContent = "Enviant…";
@@ -282,6 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.assign("/");
     });
     $("#message-target").addEventListener("change", updateRecipientOptions);
+    $("#message-mission").addEventListener("change", syncMessageLevel);
     $("#message-form").addEventListener("submit", sendMessage);
     loadMissions().then(load);
 });

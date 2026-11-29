@@ -58,6 +58,38 @@ def init_db():
     msg_cols = {r["name"] for r in db.execute("PRAGMA table_info(messages)")}
     if "teacher_id" not in msg_cols:
         db.execute("ALTER TABLE messages ADD COLUMN teacher_id INTEGER")
+    if "level" not in msg_cols:
+        db.execute("ALTER TABLE messages ADD COLUMN level INTEGER")
+    reset_cols = {r["name"] for r in db.execute("PRAGMA table_info(mission_resets)")}
+    if "level" not in reset_cols:
+        # NULL = reinici antic de tota la missió; els nous reinicis tenen nivel explícit.
+        db.execute("ALTER TABLE mission_resets ADD COLUMN level INTEGER")
+
+    # Les recomanacions passen a ser per nivell. SQLite no permet canviar la PK,
+    # així que reconstruïm la taula conservant les files existents (nivell 0).
+    assign_cols = {r["name"] for r in db.execute("PRAGMA table_info(assignments)")}
+    if "level" not in assign_cols:
+        old = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='assignments_old'"
+        ).fetchone()
+        if old:
+            db.execute("DROP TABLE assignments_old")
+        db.execute("ALTER TABLE assignments RENAME TO assignments_old")
+        db.execute(
+            """CREATE TABLE assignments (
+                   student_id INTEGER NOT NULL,
+                   mission_id INTEGER NOT NULL,
+                   level INTEGER NOT NULL DEFAULT 0,
+                   PRIMARY KEY (student_id, mission_id, level),
+                   FOREIGN KEY (student_id) REFERENCES students(id),
+                   FOREIGN KEY (mission_id) REFERENCES missions(id)
+               )"""
+        )
+        db.execute(
+            """INSERT INTO assignments (student_id, mission_id, level)
+               SELECT student_id, mission_id, 0 FROM assignments_old"""
+        )
+        db.execute("DROP TABLE assignments_old")
 
     # Migració puntual sol·licitada: A/a passa a 1rA només una vegada.
     if db.execute("SELECT 1 FROM app_meta WHERE key=?", (MIGRATION_A_KEY,)).fetchone() is None:
