@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodePlanet - Panell docent</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/teacher.css') }}">
+    <script defer src="{{ url_for('static', filename='js/teacher.js') }}"></script>
+</head>
+<body>
+<main class="teacher-page">
+    <header class="topbar">
+        <a href="/" class="back-link">← Inici</a>
+        <h1>Panell docent</h1>
+        <div class="toolbar">
+            <label>Classe
+                <select id="class-filter"><option value="">Totes</option></select>
+            </label>
+            <button id="refresh-button" type="button">Actualitzar</button>
+        </div>
+    </header>
+
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <section class="panel">
+        <h2>Alumnes</h2>
+        <div class="table-wrap">
+            <table id="students-table">
+                <thead><tr>
+                    <th>Nom</th><th>Classe</th><th>Missions completades</th>
+                    <th>Intents fallits</th><th>Assignar reforç</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Errors dels alumnes</h2>
+        <div class="table-wrap">
+            <table id="errors-table">
+                <thead><tr>
+                    <th>Missió</th><th>Tipus d'error</th><th>Intents</th><th>Alumnes</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Informe de la IA</h2>
+        <h3>Errors més consultats al tutor</h3>
+        <div class="table-wrap">
+            <table id="ai-errors-table">
+                <thead><tr>
+                    <th>Missió</th><th>Tipus d'error</th><th>Consultes</th><th>Alumnes</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <h3>Consultes recents</h3>
+        <div id="ai-logs" class="logs"></div>
+    </section>
+</main>
+</body>
+</html>

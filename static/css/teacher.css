@@ -1,0 +1,58 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 80% 90%, #743d32, transparent 65%), #101522;
+    color: #f8f4ec;
+    font: 1rem system-ui, sans-serif;
+}
+
+.teacher-page { width: min(100%, 1100px); margin: 0 auto; padding: clamp(16px, 4vw, 48px); }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 8px; }
+.topbar h1 { margin: 0; flex: 1; font-size: clamp(1.6rem, 4vw, 2.6rem); letter-spacing: -0.04em; }
+.back-link { color: #8ae6ba; text-decoration: none; }
+.toolbar { display: flex; align-items: center; gap: 12px; }
+.toolbar label { color: #d9cec5; display: flex; gap: 8px; align-items: center; }
+
+select, button {
+    font: inherit;
+    border-radius: 10px;
+    border: 1px solid #f4bb80;
+    background: #442c24;
+    color: #ffe1b4;
+    padding: 8px 14px;
+}
+button { font-weight: 700; cursor: pointer; }
+button:enabled:hover { background: #654033; }
+button:disabled { border: 1px dashed #8491a6; background: #212b3b; color: #ced7e5; cursor: default; }
+
+.status { min-height: 1.4em; color: #f4bb80; }
+
+.panel {
+    margin: 20px 0;
+    padding: 20px;
+    border: 1px solid #2e3a52;
+    border-radius: 16px;
+    background: #161d2e;
+}
+.panel h2 { margin: 0 0 12px; color: #8ae6ba; }
+.panel h3 { margin: 20px 0 8px; color: #f4bb80; font-size: 1rem; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #2e3a52; }
+th { color: #d9cec5; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+td.empty { color: #8491a6; text-align: center; }
+
+.assign { display: flex; gap: 8px; }
+.assign select, .assign button { padding: 6px 10px; }
+
+.log { padding: 12px 14px; margin-bottom: 10px; border-left: 3px solid #8ae6ba; background: #101522; border-radius: 8px; }
+.log.fallback { border-left-color: #f4bb80; }
+.log .meta { color: #d9cec5; font-size: 0.85rem; margin-bottom: 6px; }
+.log .question { color: #f8f4ec; }
+.log .hyp { color: #baf8d8; margin-top: 6px; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; border: 1px solid #8ae6ba; color: #8ae6ba; }
+.log.fallback .tag { border-color: #f4bb80; color: #f4bb80; }

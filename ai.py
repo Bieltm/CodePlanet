@@ -1,7 +1,10 @@
 import json
+import logging
 import os
 import urllib.request
 import urllib.error
+
+log = logging.getLogger("codeplanet.ai")
 
 FALLBACK_HINTS = {
     "WRONG_ORDER": (
@@ -27,7 +30,8 @@ FALLBACK_HINTS = {
 }
 
 
-def generate_hint(mission_title, concept, selected_options, previous_errors, current_error=None):
+def generate_hint(mission_title, concept, selected_options, previous_errors,
+                  current_error=None, student_question=None):
     api_key = os.environ.get("AI_API_KEY")
     api_url = os.environ.get("AI_API_URL", "https://api.openai.com/v1/chat/completions")
     model = os.environ.get("AI_MODEL", "gpt-4o-mini")
@@ -41,12 +45,14 @@ def generate_hint(mission_title, concept, selected_options, previous_errors, cur
     )
 
     if not api_key:
-        return {"hint": fallback_hint, "hypothesis": fallback_hyp, "source": "fallback"}
+        return {"hint": fallback_hint, "hypothesis": fallback_hyp, "source": "fallback", "reason": "no_api_key"}
 
     system_prompt = (
         "Ets un tutor de programació per a un videojoc educatiu (CodePlanet). "
         "Respon SEMPRE en català i en format JSON estricte amb dues claus: "
-        "'hint' (una pista breu d'1 o 2 frases per guiar l'alumne SENSE donar mai el codi ni la resposta correcta) "
+        "'hint' (una pista breu d'1 o 2 frases, en forma de pregunta o observació, per guiar l'alumne "
+        "SENSE donar mai el codi, la solució ni els valors correctes; si l'alumne fa una pregunta, "
+        "respon-la només amb orientació) "
         "i 'hypothesis' (una frase breu per al professor sobre quin error conceptual té l'alumne)."
     )
 
@@ -56,6 +62,7 @@ def generate_hint(mission_title, concept, selected_options, previous_errors, cur
         "selected_options": selected_options,
         "current_error": current_error,
         "previous_errors_history": previous_errors,
+        "student_question": student_question,
     }
 
     payload = {
@@ -83,9 +90,15 @@ def generate_hint(mission_title, concept, selected_options, previous_errors, cur
             data = json.loads(resp.read().decode("utf-8"))
             content = json.loads(data["choices"][0]["message"]["content"])
             return {
-                "hint": content.get("hint", fallback_hint),
-                "hypothesis": content.get("hypothesis", fallback_hyp),
+                "hint": str(content.get("hint") or fallback_hint),
+                "hypothesis": str(content.get("hypothesis") or fallback_hyp),
                 "source": "ai",
             }
-    except (urllib.error.URLError, KeyError, json.JSONDecodeError, TimeoutError):
-        return {"hint": fallback_hint, "hypothesis": fallback_hyp, "source": "fallback"}
+    except urllib.error.HTTPError as exc:
+        reason = f"http_{exc.code}"
+    except (urllib.error.URLError, KeyError, IndexError, TypeError,
+            ValueError, TimeoutError, OSError) as exc:
+        reason = type(exc).__name__
+    log.warning("IA no disponible (%s); s'usa la pista local", reason)
+    return {"hint": fallback_hint, "hypothesis": fallback_hyp,
+            "source": "fallback", "reason": reason}

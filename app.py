@@ -1,3 +1,9 @@
+import re
+
+from dotenv import load_dotenv
+
+load_dotenv(encoding="utf-8-sig")  # ha d'anar abans d'usar AI_API_KEY
+
 from flask import Flask, render_template, request, jsonify
 from database import get_db, init_db, close_db
 from ai import generate_hint
@@ -143,33 +149,70 @@ def assign():
 @app.get("/api/teacher/stats")
 def stats():
     db = get_db()
+    cls = request.args.get("class_name", "").strip()
+    sf = " WHERE s.class_name=?" if cls else ""
+    sp = (cls,) if cls else ()
     students = db.execute(
-        """SELECT s.id, s.name, s.class_name,
+        f"""SELECT s.id, s.name, s.class_name,
            COUNT(DISTINCT CASE WHEN a.success=1 THEN a.mission_id END) AS completed,
            COUNT(CASE WHEN a.success=0 THEN 1 END) AS failed_attempts
            FROM students s LEFT JOIN attempts a ON a.student_id=s.id
-           GROUP BY s.id ORDER BY s.id"""
+           {sf} GROUP BY s.id ORDER BY s.id""", sp
     )
     errors = db.execute(
-        """SELECT mission_id, error_type,
-           COUNT(*) AS attempts, COUNT(DISTINCT student_id) AS students
-           FROM attempts WHERE success=0
-           GROUP BY mission_id, error_type ORDER BY students DESC"""
+        f"""SELECT a.mission_id, a.error_type,
+           COUNT(*) AS attempts, COUNT(DISTINCT a.student_id) AS students
+           FROM attempts a JOIN students s ON s.id=a.student_id
+           WHERE a.success=0 {"AND s.class_name=?" if cls else ""}
+           GROUP BY a.mission_id, a.error_type ORDER BY students DESC""", sp
+    )
+    top_ai = db.execute(
+        f"""SELECT h.mission_id, h.error_type,
+           COUNT(*) AS queries, COUNT(DISTINCT h.student_id) AS students
+           FROM hints h JOIN students s ON s.id=h.student_id
+           {sf} GROUP BY h.mission_id, h.error_type
+           ORDER BY queries DESC, students DESC LIMIT 10""", sp
+    )
+    recent = db.execute(
+        f"""SELECT h.id, h.created_at, s.id AS student_id, s.name AS student_name,
+           s.class_name, h.mission_id, h.error_type, h.student_question,
+           h.hint_text, h.hypothesis, h.source
+           FROM hints h JOIN students s ON s.id=h.student_id
+           {sf} ORDER BY h.id DESC LIMIT 20""", sp
+    )
+    classes = db.execute(
+        "SELECT DISTINCT class_name FROM students ORDER BY class_name"
     )
     return jsonify(
         students=[dict(r) for r in students],
         errors=[dict(r) for r in errors],
+        top_ai_errors=[dict(r) for r in top_ai],
+        recent_ai_logs=[dict(r) for r in recent],
+        classes=[r[0] for r in classes],
     )
+
 
 @app.post("/api/hint")
 def hint():
     d = payload()
     s, m = ids(d)
-    options = d.get("selected_options", {})
+    options = d.get("selected_options", [])
     current_error = d.get("error_type")
+    question = d.get("student_question")
 
     if not valid_ids(s, m):
         return error("Identificadors invàlids")
+    # Els simuladors envien l'error en minúscules (p. ex. out_of_range),
+    # així que aquí s'accepta qualsevol identificador curt i net.
+    if current_error is not None and not (
+        isinstance(current_error, str)
+        and re.fullmatch(r"[A-Za-z_]{1,40}", current_error)
+    ):
+        return error("Tipus d'error invàlid")
+    if not isinstance(options, (list, dict)):
+        options = []
+    question = question.strip()[:300] if isinstance(question, str) else ""
+    question = question or None
     if not exists("students", s) or not exists("missions", m):
         return error("Alumne o missió inexistent", 404)
 
@@ -191,15 +234,18 @@ def hint():
         options,
         previous_errors,
         current_error,
+        question,
     )
+    db.execute(
+        """INSERT INTO hints (student_id, mission_id, error_type,
+           student_question, hint_text, hypothesis, source)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (s, m, current_error, question, result["hint"],
+         result["hypothesis"], result["source"]),
+    )
+    db.commit()
     return jsonify(result), 200
 
-    @app.route("/challenge/<int:mission_id>")
-    def challenge(mission_id):
-        return render_template(
-            "challenge.html",
-            mission_id=mission_id
-        )
 
 if __name__ == "__main__":
     app.run(debug=True)

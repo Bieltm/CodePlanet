@@ -29,6 +29,20 @@ CREATE TABLE IF NOT EXISTS assignments (
     FOREIGN KEY (mission_id) REFERENCES missions(id)
     );
 
+CREATE TABLE IF NOT EXISTS hints (
+    id INTEGER PRIMARY KEY,
+    student_id INTEGER NOT NULL,
+    mission_id INTEGER NOT NULL,
+    error_type TEXT,
+    student_question TEXT,
+    hint_text TEXT NOT NULL,
+    hypothesis TEXT,
+    source TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(id),
+    FOREIGN KEY (mission_id) REFERENCES missions(id)
+);
+
 INSERT OR IGNORE INTO missions VALUES
     (1, 'Base central', 'sequences'),
     (2, 'Hivernacle', 'loops'),

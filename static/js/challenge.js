@@ -11,7 +11,7 @@
   }
   const sim = CP.simulators[mission.sim], scene = $('simulation-scene'), trace = $('trace');
   const btn = { step: $('step-button'), run: $('execute-button'), reset: $('reset-button') };
-  let seq = [], slotVals = {}, sel = null;   // sel: línia seleccionada per a la previsualització
+  let seq = [], slotVals = {}, sel = null, lastError = null;   // sel: línia seleccionada per a la previsualització
 
   /* ---------- Capçalera ---------- */
   $('mission-number').textContent = mission.number;
@@ -139,6 +139,7 @@
       trace.appendChild(li); li.scrollIntoView({ block: 'nearest' });
     },
     async onFinish(res) {
+      lastError = res.errorType || null;   // per a la pista de la IA
       if (res.success) {
         setFeedback('Repte superat! Tots els casos funcionen: ' + mission.building + ' desbloquejat.', 'success');
         $('colony-link').hidden = false;
@@ -148,7 +149,7 @@
       if (problem) { const li = CP.h('li', 'warn', 'L’intent no s’ha pogut registrar (' + problem + ').'); trace.appendChild(li); }
     },
     onReset() {
-      trace.textContent = ''; $('colony-link').hidden = true; highlight(null);
+      lastError = null; trace.textContent = ''; $('colony-link').hidden = true; highlight(null);
       sim.mount(scene, mission.cases[0], mission); sim.render(sim.idle(mission.cases[0], mission)); sceneLabel(0, mission.cases.length);
       setMsg(sim.idle(mission.cases[0], mission).msg);
       setFeedback('Completa el programa i executa’l per veure el resultat.');
@@ -166,5 +167,29 @@
   btn.step.addEventListener('click', () => runner.step());
   btn.run.addEventListener('click', () => runner.play());
   btn.reset.addEventListener('click', () => runner.reset());
+  /* ---------- Pista de la IA (POST /api/hint); no toca el runner ni registra intents ---------- */
+  function readableSelection() {   // text llegible (no claus internes) per al tutor
+    if (mission.editor === 'sequence') return seq.map(i => i + '()');
+    return Object.keys(slotVals).map(k => {
+      const o = mission.slots[k].options.find(x => x[0] === slotVals[k]);
+      return mission.slots[k].label + ': ' + (o ? o[1] : slotVals[k]);
+    });
+  }
+  $('hint-button').addEventListener('click', async () => {
+    const sid = studentId(), q = $('hint-question'), b = $('hint-button');
+    if (!sid) { setFeedback('Cal identificar-se per demanar una pista.', 'error'); return; }
+    b.disabled = true; setFeedback('El tutor està pensant una pista…');
+    try {
+      const r = await fetch('/api/hint', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ student_id: sid, mission_id: mission.id, selected_options: readableSelection(),
+                               error_type: lastError, student_question: q.value.trim() })
+      });
+      if (!r.ok) throw new Error('error ' + r.status);
+      setFeedback('💡 ' + (await r.json()).hint); q.value = '';
+    } catch (e) { setFeedback('No s’ha pogut obtenir la pista. Torna-ho a provar.', 'error'); }
+    finally { b.disabled = false; }
+  });
+
   runner.reset();
 })();

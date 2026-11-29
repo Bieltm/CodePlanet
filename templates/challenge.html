@@ -64,6 +64,12 @@
         <div id="feedback" class="feedback" aria-live="polite">
             Completa el programa i executa’l per veure el resultat.
         </div>
+        <div class="hint-box">
+            <input id="hint-question" type="text" maxlength="300"
+                   placeholder="Tens algun dubte? Escriu-lo (opcional)"
+                   aria-label="Dubte per al tutor">
+            <button id="hint-button" class="btn" type="button">Demanar pista a la IA</button>
+        </div>
         <ol id="trace" class="trace"></ol>
         <a id="colony-link" class="btn btn-primary" href="/colony" hidden>Tornar a la colònia</a>
     </section>

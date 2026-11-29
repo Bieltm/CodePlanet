@@ -151,3 +151,8 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 .pv-table th { color: var(--muted); font: 600 .75rem var(--ui); text-align: left; }
 .pv-table th, .pv-table td { padding: .2rem .5rem; border-bottom: 1px solid #ffffff12; }
 .pv-table td:nth-child(2) { color: var(--warn); } .pv-table td:nth-child(3) { color: var(--accent-2); }
+
+/* Pista de la IA */
+.hint-box { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }
+.hint-box input { flex: 1 1 16rem; padding: .5rem .8rem; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border); border-radius: var(--r-sm); font: inherit; }
+.hint-box input:focus { outline: none; border-color: var(--accent); }
