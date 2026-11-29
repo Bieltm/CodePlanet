@@ -1,4 +1,5 @@
-/* Controlador dels reptes: editor, controls, simulació i registre d’intents. */
+/* Controlador dels reptes: editor, controls, simulació i registre d’intents.
+   Cada nivell pot tenir el seu propi simulador i editor (config = missió + nivell). */
 (function () {
   const CP = window.CP, $ = id => document.getElementById(id);
   const main = document.querySelector('.challenge-page');
@@ -10,30 +11,96 @@
     return;
   }
   const levels = mission.levels || [{ nom: 'Nivell 0', cases: mission.cases }];
-  let activeLevel = 0;
+  const passed = (main.dataset.completedLevels || '').split(',').filter(Boolean).map(Number);
+  const firstPending = () => {
+    const i = levels.findIndex((_, n) => !passed.includes(n));
+    return i === -1 ? levels.length - 1 : i;
+  };
+  let unlocked = firstPending(), activeLevel = unlocked;
+  const isAllowed = i => i <= unlocked || passed.includes(i);
   const activeCases = () => levels[activeLevel].cases;
   const isFinalLevel = () => activeLevel === levels.length - 1;
-  const sim = CP.simulators[mission.sim], scene = $('simulation-scene'), trace = $('trace');
+  let active = { ...mission, ...levels[activeLevel] }, sim = CP.simulators[active.sim];
+  const scene = $('simulation-scene'), trace = $('trace');
   const btn = { step: $('step-button'), run: $('execute-button'), reset: $('reset-button') };
+  const levelSelect = $('level-select'), area = $('program-area');
   let seq = [], slotVals = {}, sel = null, lastError = null;   // sel: línia seleccionada per a la previsualització
 
-  /* ---------- Capçalera ---------- */
-  $('mission-number').textContent = mission.number;
-  $('mission-concept').textContent = mission.concept;
-  $('mission-title').textContent = mission.title;
-  $('mission-description').textContent = mission.goal;
-  $('editor-hint').textContent = mission.hint;
-  document.title = 'CodePlanet · ' + mission.title;
+  const fnCode = p => p.fn + '(' + (p.param == null ? '' : p.param) + ')';
+  const heatPer = () => active.heatPerUnit || 0.8;
+  // El valor de l'opció continua sent el paràmetre; l'etiqueta només afegeix informació.
+  const paramLabel = (def, v) => def.name === 'generar_energia'
+    ? `${v} (+${v * heatPer()}°)`
+    : def.name === 'refredar' ? `${v} (−${v}°)` : String(v);
 
-  /* ---------- Editor ---------- */
-  const area = $('program-area');
+  /* ---------- Capçalera i editor segons el nivell ---------- */
+  function buildExample() {
+    const panel = $('example-panel'), body = $('example-body');
+    panel.hidden = !active.example;
+    if (!active.example) return;
+    $('example-summary').textContent = active.example.title;
+    body.textContent = '';
+    const c = active.example.case, r = sim.simulate(active.example.program, c, active);
+    const table = CP.h('table', 'example-table');
+    const row = (cells, th) => {
+      const tr = CP.h('tr');
+      cells.forEach(v => tr.appendChild(CP.h(th ? 'th' : 'td', null, v)));
+      table.appendChild(tr);
+      return tr;
+    };
+    row(['Objectiu', `Bateria ${c.need}% · ${c.buildings.join(', ')} · temperatura màxima ${active.limitTemp}°`]);
+    row(['Línia', 'Funció', 'Bateria', 'Temperatura', 'Connectats / encesos'], true);
+    r.frames.filter(f => f.line != null).forEach(f => {
+      const st = f.state, tr = row([f.line, fnCode(active.example.program[f.line - 1]),
+        st.battery + '%', st.temp + '°',
+        st.powered.length ? 'encesos: ' + st.powered.join(', ')
+          : st.connected.length ? 'connectats: ' + st.connected.join(', ') : '—']);
+      tr.title = f.msg;
+    });
+    body.appendChild(table);
+    body.appendChild(CP.h('p', 'example-note',
+      'Aquest exemple resol el primer cas. Clica una línia del teu programa per veure els mateixos valors abans i després.'));
+  }
+
+  function renderHeader() {
+    $('mission-number').textContent = active.number;
+    $('mission-concept').textContent = active.concept;
+    $('mission-title').textContent = active.title;
+    $('mission-description').textContent = active.goal;
+    $('editor-hint').textContent = active.hint;
+    const rules = $('mission-rules');
+    rules.hidden = !active.rules;
+    rules.textContent = (active.rules || []).join(' · ');
+    document.title = 'CodePlanet · ' + active.title;
+    buildExample();
+  }
+  function applyLevel() {
+    active = { ...mission, ...levels[activeLevel] };
+    sim = CP.simulators[active.sim];
+    if (!sim) { feedback.textContent = 'No s’ha pogut carregar aquest repte.'; return; }
+    renderHeader();
+    buildEditor();
+    runner.reset();
+  }
 
   function renderSequence() {
     area.textContent = '';
     if (!seq.length) area.appendChild(CP.h('p', 'editor-empty', 'Programa buit. Afegeix instruccions des de la paleta.'));
     seq.forEach((ins, i) => {
       const row = CP.h('div', 'code-line'); row.dataset.line = i + 1;
-      row.append(CP.h('span', 'line-number', i + 1), CP.h('code', null, ins + '()'));
+      const code = CP.h('code'), isProgram = active.editor === 'program';
+      const def = isProgram ? active.functions.find(f => f.name === ins.fn) : null;
+      const name = isProgram ? def.label.split('(')[0] : ins;
+      if (isProgram && def.params.length) {
+        const p = CP.h('select', 'code-slot program-param');
+        p.setAttribute('aria-label', 'Paràmetre de ' + def.name);
+        p.append(new Option('— tria —', '', true, ins.param == null)); p.options[0].disabled = true;
+        def.params.forEach(v => p.append(new Option(paramLabel(def, v), String(v))));
+        p.value = ins.param == null ? '' : String(ins.param);
+        p.addEventListener('change', () => { ins.param = p.value; p.classList.add('filled'); changed(); });
+        code.append(name + '(', p, ')');
+      } else code.textContent = name + '()';
+      row.append(CP.h('span', 'line-number', i + 1), code);
       if (sim.preview) {
         row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-pressed', String(sel === i));
         if (sel === i) row.classList.add('selected');
@@ -44,7 +111,7 @@
       const tools = CP.h('span', 'line-tools');
       [['↑', 'Moure amunt', () => move(i, -1), i === 0], ['↓', 'Moure avall', () => move(i, 1), i === seq.length - 1],
        ['✕', 'Eliminar', () => { seq.splice(i, 1); sel = null; changed(); }, false]].forEach(([t, label, fn, dis]) => {
-        const b = CP.h('button', 'tool-btn', t); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label + ' ' + ins + '() línia ' + (i + 1));
+        const b = CP.h('button', 'tool-btn', t); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label + ' ' + name + '() línia ' + (i + 1));
         b.disabled = dis; b.addEventListener('click', fn); tools.appendChild(b);
       });
       row.appendChild(tools); area.appendChild(row);
@@ -59,39 +126,61 @@
   }
   function showPreview() {
     if (!sim.preview || sel === null || runner.started) return;
-    const p = sim.preview(seq, sel, mission.cases[0], mission);
+    const p = sim.preview(seq, sel, active.cases[0], active);
     sim.renderPreview(p);
-    setMsg(p.unreachable ? p.msg : 'Previsió de la línia ' + p.line + ': ' + p.msg + (p.err ? ' ⚠ Col·lisió o error previst.' : ''), p.err || p.unreachable ? 'error' : '');
+    const warning = p.hint ? ' ⚠ ' + p.hint : p.err ? ' ⚠ Col·lisió o error previst.' : '';
+    setMsg(p.unreachable ? p.msg : 'Previsió de la línia ' + p.line + ': ' + p.msg + warning,
+           p.err || p.unreachable ? 'error' : '');
   }
 
   function buildPalette() {
     const pal = $('palette'); pal.hidden = false;
-    mission.palette.forEach(ins => {
-      const b = CP.h('button', 'palette-btn', ins + '()'); b.type = 'button';
-      b.addEventListener('click', () => { if (seq.length < 20) { seq.push(ins); sel = seq.length - 1; changed(); } });
+    const items = active.editor === 'program'
+      ? active.functions.map(f => ({
+          label: f.label, add: () => ({ fn: f.name, param: null }),
+          title: f.name === 'generar_energia' ? `Cada unitat escalfa ${heatPer()}°`
+            : f.name === 'refredar' ? 'Baixa la temperatura' : null
+        }))
+      : active.palette.map(ins => ({ label: ins + '()', add: () => ins }));
+    items.forEach(({ label, add, title }) => {
+      const b = CP.h('button', 'palette-btn', label); b.type = 'button';
+      if (title) b.title = title;
+      b.addEventListener('click', () => { if (seq.length < 20) { seq.push(add()); sel = seq.length - 1; changed(); } });
       pal.appendChild(b);
     });
   }
 
   function buildSlots() {
     area.textContent = '';
-    mission.code.forEach((ln, i) => {
+    active.code.forEach((ln, i) => {
       const row = CP.h('div', 'code-line' + (ln.indent ? ' indent-' + ln.indent : '')); row.dataset.line = i + 1;
       const code = CP.h('code'); row.append(CP.h('span', 'line-number', i + 1), code);
       ln.parts.forEach(p => {
         if (typeof p === 'string') return code.append(p);
-        const def = mission.slots[p.slot], sel = CP.h('select', 'code-slot'); sel.setAttribute('aria-label', def.label);
-        sel.append(new Option('— tria —', '', true, true)); sel.options[0].disabled = true;
-        def.options.forEach(([v, t]) => sel.append(new Option(t, v)));
-        sel.addEventListener('change', () => { slotVals[p.slot] = sel.value; sel.classList.add('filled'); changed(); });
-        code.appendChild(sel);
+        const def = active.slots[p.slot], s = CP.h('select', 'code-slot'); s.setAttribute('aria-label', def.label);
+        s.append(new Option('— tria —', '', true, true)); s.options[0].disabled = true;
+        def.options.forEach(([v, t]) => s.append(new Option(t, v)));
+        s.addEventListener('change', () => { slotVals[p.slot] = s.value; s.classList.add('filled'); changed(); });
+        code.appendChild(s);
       });
       area.appendChild(row);
     });
   }
 
-  const complete = () => mission.editor === 'sequence' ? seq.length > 0 : Object.keys(mission.slots).every(k => slotVals[k]);
-  const selection = () => mission.editor === 'sequence' ? seq.slice() : { ...slotVals };
+  function buildEditor() {
+    seq = []; slotVals = {}; sel = null; lastError = null;
+    const pal = $('palette'); pal.textContent = ''; pal.hidden = true; area.textContent = '';
+    if (active.editor === 'sequence' || active.editor === 'program') { buildPalette(); renderSequence(); }
+    else buildSlots();
+  }
+
+  const needsParam = p => !!active.functions.find(f => f.name === p.fn).params.length;
+  const complete = () => {
+    if (active.editor === 'sequence') return seq.length > 0;
+    if (active.editor === 'program') return seq.length > 0 && seq.every(p => !needsParam(p) || p.param != null);
+    return Object.keys(active.slots).every(k => slotVals[k]);
+  };
+  const selection = () => (active.editor === 'sequence' || active.editor === 'program') ? seq.slice() : { ...slotVals };
 
   function highlight(line) {
     area.querySelectorAll('.code-line.active').forEach(e => e.classList.remove('active'));
@@ -109,7 +198,7 @@
 
   function setMsg(text, kind) { const m = $('simulation-message'); m.textContent = text; m.className = 'sim-message' + (kind ? ' ' + kind : ''); }
   function setFeedback(html, kind) { feedback.className = 'feedback' + (kind ? ' ' + kind : ''); feedback.textContent = html; }
-  function sceneLabel(ci, total) { $('scene-label').textContent = levels[activeLevel].nom + ' · ' + mission.scene + (ci != null ? ' · CAS ' + (ci + 1) + '/' + total : ''); }
+  function sceneLabel(ci, total) { $('scene-label').textContent = levels[activeLevel].nom + ' · ' + active.scene + (ci != null ? ' · CAS ' + (ci + 1) + '/' + total : ''); }
 
   /* ---------- Intents (API existent) ---------- */
   // El backend només accepta aquests tipus d’error (app.py: ERRORS); els simuladors usen noms propis.
@@ -117,7 +206,10 @@
     collision: 'WRONG_ORDER', out_of_bounds: 'WRONG_ORDER', invalid_pickup: 'WRONG_ORDER',
     invalid_build: 'WRONG_ORDER', goal_not_reached: 'WRONG_ORDER',
     out_of_range: 'INDEX_OUT_OF_BOUNDS', infinite_loop: 'INFINITE_LOOP', skipped_plants: 'INCOMPLETE_TRAVERSAL',
-    wrong_operator: 'WRONG_CONDITION', wrong_destination: 'WRONG_CONDITION'
+    wrong_operator: 'WRONG_CONDITION', wrong_destination: 'WRONG_CONDITION',
+    invalid_parameter: 'INVALID_PARAMETER', invalid_building: 'INVALID_BUILDING',
+    missing_connection: 'MISSING_CONNECTION', insufficient_energy: 'INSUFFICIENT_ENERGY',
+    overheat: 'OVERHEAT', missing_activation: 'MISSING_ACTIVATION'
   };
   // L’alumne actiu el posa el servidor (sessió Flask) a data-student-id
   function studentId() {
@@ -130,7 +222,8 @@
     try {
       const r = await fetch('/api/attempts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-        body: JSON.stringify({ student_id: sid, mission_id: mission.id, success, error_type: success ? null : (ERROR_MAP[errorType] || errorType) })
+        body: JSON.stringify({ student_id: sid, mission_id: mission.id, level: activeLevel,
+                               success, error_type: success ? null : (ERROR_MAP[errorType] || errorType) })
       });
       return r.ok ? null : (r.status === 401 ? 'sessió caducada' : 'error ' + r.status);
     } catch (e) { return 'sense connexió'; }
@@ -138,10 +231,10 @@
 
   /* ---------- Runner ---------- */
   const runner = CP.createRunner({
-    mission, sim, cases: activeCases, getSelection: selection,
+    mission: () => active, sim: () => sim, cases: activeCases, getSelection: selection,
     onCaseStart(i, total, c) {
       if (sel !== null) { sel = null; renderSequence(); }   // en executar, s’amaga la previsualització
-      sim.mount(scene, c, mission); sceneLabel(i, total);
+      sim.mount(scene, c, active); sceneLabel(i, total);
       const li = CP.h('li', 'trace-case', 'Cas ' + (i + 1) + ' de ' + total); trace.appendChild(li);
     },
     onFrame(f) {
@@ -154,19 +247,24 @@
       const finalLevel = isFinalLevel();
       if (res.success) {
         setFeedback(finalLevel
-          ? 'Repte superat! Tots els nivells funcionen: ' + mission.building + ' desbloquejat.'
+          ? 'Repte superat! Tots els nivells funcionen: ' + active.building + ' desbloquejat.'
           : levels[activeLevel].nom + ' superat! Prova el següent nivell.', 'success');
       } else setFeedback(res.hint, 'error');
       updateControls();
-      // Els errors de qualsevol nivell es registren; només superar l'últim nivell desbloqueja l'edifici.
-      const problem = (res.success && !finalLevel) ? null : await postAttempt(res.success, res.errorType);
+      // Cada nivell superat desbloqueja el següent; només l'últim desbloqueja l'edifici.
+      const problem = await postAttempt(res.success, res.errorType);
+      if (res.success) {
+        passed.push(activeLevel);
+        unlocked = firstPending();
+        for (let i = 0; i < levels.length; i++) levelSelect.options[i].disabled = !isAllowed(i);
+      }
       if (res.success && finalLevel) $('colony-link').hidden = false;
       if (problem) { const li = CP.h('li', 'warn', 'L’intent no s’ha pogut registrar (' + problem + ').'); trace.appendChild(li); }
     },
     onReset() {
       lastError = null; trace.textContent = ''; $('colony-link').hidden = true; highlight(null);
-      const c0 = activeCases()[0], idle = sim.idle(c0, mission);
-      sim.mount(scene, c0, mission); sim.render(idle); sceneLabel(0, activeCases().length);
+      const c0 = activeCases()[0], idle = sim.idle(c0, active);
+      sim.mount(scene, c0, active); sim.render(idle); sceneLabel(0, activeCases().length);
       setMsg(idle.msg);
       setFeedback('Completa el programa i executa’l per veure el resultat.');
     },
@@ -174,27 +272,36 @@
   });
 
   function changed() {
-    if (mission.editor === 'sequence') renderSequence();
+    if (active.editor === 'sequence' || active.editor === 'program') renderSequence();
     runner.reset(); showPreview();
   }
 
   /* ---------- Inici ---------- */
-  if (mission.editor === 'sequence') { buildPalette(); renderSequence(); } else buildSlots();
+  renderHeader();
+  buildEditor();
   btn.step.addEventListener('click', () => runner.step());
   btn.run.addEventListener('click', () => runner.play());
   btn.reset.addEventListener('click', () => runner.reset());
-  const levelSelect = $('level-select');
-  levels.forEach((level, i) => levelSelect.append(new Option(level.nom, String(i))));
+  levels.forEach((level, i) => {
+    const o = new Option(level.nom + (isAllowed(i) ? '' : ' · Bloquejat'), String(i));
+    o.disabled = !isAllowed(i);
+    levelSelect.append(o);
+  });
+  levelSelect.value = String(activeLevel);
   levelSelect.addEventListener('change', () => {
-    activeLevel = Number(levelSelect.value);
-    runner.reset();
+    const i = Number(levelSelect.value);
+    if (!isAllowed(i)) { levelSelect.value = String(activeLevel); return; }
+    activeLevel = i;
+    applyLevel();
   });
   /* ---------- Pista de la IA (POST /api/hint); no toca el runner ni registra intents ---------- */
   function readableSelection() {   // text llegible (no claus internes) per al tutor
-    if (mission.editor === 'sequence') return seq.map(i => i + '()');
+    if (active.editor === 'sequence') return seq.map(i => i + '()');
+    if (active.editor === 'program') return seq.map(p =>
+      p.fn + '(' + (p.param == null ? '?' : p.param) + ')');
     return Object.keys(slotVals).map(k => {
-      const o = mission.slots[k].options.find(x => x[0] === slotVals[k]);
-      return mission.slots[k].label + ': ' + (o ? o[1] : slotVals[k]);
+      const o = active.slots[k].options.find(x => x[0] === slotVals[k]);
+      return active.slots[k].label + ': ' + (o ? o[1] : slotVals[k]);
     });
   }
   $('hint-button').addEventListener('click', async () => {

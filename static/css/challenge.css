@@ -34,6 +34,7 @@ body {
 .eyebrow { color: var(--accent-2); font-size: .9rem; font-weight: 600; }
 .mission-intro h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); line-height: 1.1; font-weight: 800; letter-spacing: -.015em; }
 #mission-description { max-width: 62ch; color: var(--muted); }
+.mission-rules { max-width: 72ch; color: var(--warn); font-size: .88rem; }
 
 /* Panells */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
@@ -107,6 +108,31 @@ body {
 .bin strong { display: block; margin-bottom: .4rem; color: var(--accent-2); font-size: .85rem; }
 .bin-items { display: grid; gap: .35rem; }
 
+/* Reactor d’energia */
+.scene-reactor { display: grid; gap: .8rem; justify-items: center; }
+.scene-reactor .hud { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.scene-reactor .chip { padding: .25rem .6rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; font: .85rem var(--code); }
+.scene-reactor .battery { width: min(100%, 18rem); height: 18px; padding: 2px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 999px; }
+.scene-reactor .battery-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--ok)); border-radius: inherit; }
+.scene-reactor .reactor-core { display: grid; place-items: center; width: 5rem; height: 5rem; border: 2px solid var(--accent); border-radius: 50%; background: radial-gradient(circle, #2dd4bf44, var(--bg-deep)); font-size: 2.5rem; }
+.scene-reactor .reactor-buildings { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.scene-reactor .reactor-building { padding: .5rem .8rem; border: 1px dashed var(--border); border-radius: var(--r-sm); color: var(--muted); text-transform: capitalize; }
+.scene-reactor .reactor-building.connected { border-style: solid; border-color: var(--accent); color: var(--text); }
+.scene-reactor .reactor-building.powered { border-color: var(--ok); background: #173d34; color: #baf8d8; box-shadow: 0 0 18px #8ae6ba55; }
+.scene-reactor .chip.over { border-color: var(--err); background: #fb71851a; color: var(--err); }
+.program-param { max-width: 10rem; }
+
+/* Exemple resolt i previsió del reactor */
+.example-panel { margin-bottom: .8rem; padding: .55rem .8rem; background: #fbbf240d; border: 1px solid #fbbf2455; border-radius: var(--r-sm); font-size: .9rem; }
+.example-panel summary { cursor: pointer; color: var(--warn); font-weight: 600; }
+.example-panel[open] summary { margin-bottom: .6rem; }
+#example-body { overflow-x: auto; }
+.example-table { width: 100%; border-collapse: collapse; font: .82rem var(--code); }
+.example-table th { color: var(--muted); font: 600 .72rem var(--ui); text-align: left; }
+.example-table th, .example-table td { padding: .2rem .45rem; border-bottom: 1px solid #ffffff12; }
+.example-table td:nth-child(3), .example-table td:nth-child(4) { color: var(--accent-2); }
+.example-note { margin-top: .5rem; color: var(--muted); font: .82rem var(--ui); }
+
 /* Controls */
 .controls { display: flex; flex-wrap: wrap; gap: .6rem; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .55rem 1.2rem; background: var(--surface-2); color: var(--text); border: 1.5px solid var(--border); border-radius: var(--r-sm); font: 600 1rem var(--ui); text-decoration: none; cursor: pointer; transition: .15s; }
@@ -153,6 +179,8 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 .pv-table th { color: var(--muted); font: 600 .75rem var(--ui); text-align: left; }
 .pv-table th, .pv-table td { padding: .2rem .5rem; border-bottom: 1px solid #ffffff12; }
 .pv-table td:nth-child(2) { color: var(--warn); } .pv-table td:nth-child(3) { color: var(--accent-2); }
+.pv-vars { width: 100%; padding: .4rem .6rem; background: var(--bg-deep); border: 1px dashed var(--accent); border-radius: var(--r-sm); color: var(--muted); font: .82rem var(--code); }
+.pv-vars[hidden] { display: none; }
 
 /* Pista de la IA */
 .hint-box { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }

@@ -8,6 +8,8 @@
   const withLevels = (m) => {
     m.levels.forEach((level, index) => {
       level.cases.forEach(c => { c.level = index; c.levelName = level.nom; });
+      // L’exemple sempre es resol amb el primer cas del nivell; no cal repetir-lo a la configuració.
+      if (level.example && !level.example.case) level.example.case = level.cases[0];
     });
     m.cases = m.levels.flatMap(level => level.cases);
     return m;
@@ -31,10 +33,36 @@
           ]
         },
         {
+          // Aprenentatge de funcions amb paràmetres dins del mateix repte.
           nom: 'Nivell 1',
+          title: 'Reactor d’energia', concept: 'PROGRAMACIÓ · FUNCIONS',
+          scene: 'REACTOR D’ENERGIA', building: 'Reactor',
+          goal: 'Posa en marxa el reactor de CodePlanet: genera energia, controla la temperatura i connecta els edificis abans d’activar-lo. Generar energia escalfa el reactor a l’instant (0,8° per cada 1%).',
+          hint: 'Clica una línia per veure què fa abans d’executar. Fixa’t en el cost tèrmic que marca cada paràmetre i refreda entre generacions si cal.',
+          rules: ['Bateria 0–100% · Temperatura 20–70°', 'Generar energia escalfa a l’instant · refredar baixa la temperatura',
+                  'Connecta els edificis abans d’activar el reactor'],
+          example: {
+            title: 'Exemple resolt · 40% per a l’hivernacle',
+            program: [
+              { fn: 'generar_energia', param: '40' },
+              { fn: 'connectar', param: 'hivernacle' },
+              { fn: 'activar_reactor', param: null }
+            ]
+          },
+          sim: 'reactor', editor: 'program', heatPerUnit: 0.8,
+          functions: [
+            { name: 'generar_energia', label: 'generar_energia(quantitat)', params: [10, 20, 30, 40, 50, 60, 70, 80, 90, 95] },
+            { name: 'refredar', label: 'refredar(quantitat)', params: [10, 20, 30, 40, 50] },
+            { name: 'connectar', label: 'connectar(edifici)', params: ['base', 'hivernacle', 'magatzem'] },
+            { name: 'activar_reactor', label: 'activar_reactor()', params: [] }
+          ],
+          limitTemp: 70,
           cases: [
-            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 2 }, base: { x: 3, y: 0 } },
-            { robot: { x: 0, y: 0 }, box: { x: 0, y: 1 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } }
+            { need: 40, buildings: ['hivernacle'] },
+            { need: 70, buildings: ['hivernacle', 'magatzem'] },
+            { need: 60, buildings: ['base', 'magatzem'] },
+            { need: 90, buildings: ['base', 'hivernacle', 'magatzem'] },
+            { need: 80, buildings: ['hivernacle', 'magatzem'] }
           ]
         },
         {

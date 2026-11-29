@@ -12,8 +12,10 @@
   };
 
   CP.createRunner = function (o) {
-    // Els casos poden ser una funció perquè el nivell actiu pot canviar entre execucions.
-    const getCases = () => (typeof o.cases === 'function' ? o.cases() : o.cases || o.mission.cases), DELAY = 650;
+    // Casos, simulador i configuració poden ser funcions: el nivell actiu pot canviar entre execucions.
+    const getCases = () => (typeof o.cases === 'function' ? o.cases() : o.cases || o.mission.cases),
+      getSim = () => (typeof o.sim === 'function' ? o.sim() : o.sim),
+      getMission = () => (typeof o.mission === 'function' ? o.mission() : o.mission), DELAY = 650;
     let ci = -1, fi = 0, cur = null, timer = null, finished = false, running = false;
 
     function show() {
@@ -27,7 +29,7 @@
     function startCase(i) {
       ci = i; fi = 0;
       const cases = getCases(), c = cases[i];
-      cur = o.sim.simulate(o.getSelection(), c, o.mission);
+      cur = getSim().simulate(o.getSelection(), c, getMission());
       o.onCaseStart(i, cases.length, c);
       show();
     }

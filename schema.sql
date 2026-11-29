@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS attempts (
                                         student_id INTEGER NOT NULL,
                                         mission_id INTEGER NOT NULL,
                                         success INTEGER NOT NULL,
+                                        level INTEGER NOT NULL DEFAULT 0,
                                         error_type TEXT,
                                         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                                         FOREIGN KEY (student_id) REFERENCES students(id),

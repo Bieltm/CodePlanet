@@ -14,6 +14,9 @@ from database import (get_db, init_db, close_db, normalitzar_nom, normalitzar_cl
                       CANONICAL_A)
 from ai import generate_hint
 
+FINAL_LEVEL = 2  # nivells 0, 1 i 2 a totes les missions
+
+
 def secret_key():
     """SECRET_KEY del .env; si falta, se'n genera una de segura i es desa al .env."""
     key = os.environ.get("SECRET_KEY")
@@ -100,7 +103,9 @@ def challenge(mission_id):
     student = current_student()
     if not student:
         return redirect("/")
-    return render_template("challenge.html", mission_id=mission_id, student_id=student["id"])
+    passed = progress_for(student["id"])["completed_levels"].get(mission_id, [])
+    return render_template("challenge.html", mission_id=mission_id, student_id=student["id"],
+                           completed_levels=passed)
 
 
 @app.get("/teacher")
@@ -324,6 +329,12 @@ ERRORS = {
     "INFINITE_LOOP",
     "INCOMPLETE_TRAVERSAL",
     "WRONG_CONDITION",
+    "INVALID_PARAMETER",
+    "INVALID_BUILDING",
+    "MISSING_CONNECTION",
+    "INSUFFICIENT_ENERGY",
+    "OVERHEAT",
+    "MISSING_ACTIVATION",
 }
 
 MESSAGE_MAX = 1000
@@ -342,14 +353,14 @@ def completed_missions(student_id):
     """Missió superada després del seu últim reinici (si n'hi ha)."""
     rows = get_db().execute(
         """SELECT a.mission_id FROM attempts a
-           WHERE a.student_id=? AND a.success=1
+           WHERE a.student_id=? AND a.success=1 AND a.level=?
              AND a.id > COALESCE((
                  SELECT r.attempt_id FROM mission_resets r
                  WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
                  ORDER BY r.id DESC LIMIT 1
              ), 0)
            ORDER BY a.mission_id""",
-        (student_id,),
+        (student_id, FINAL_LEVEL),
     )
     return [r[0] for r in rows]
 
@@ -422,7 +433,8 @@ def attempt():
         return fail
     m = d.get("mission_id")
     ok, err = d.get("success"), d.get("error_type")
-    if not valid_ids(s, m) or type(ok) is not bool:
+    level = d.get("level", 0)
+    if not valid_ids(s, m) or type(ok) is not bool or type(level) is not int or not 0 <= level <= FINAL_LEVEL:
         return error("Identificadors o success invàlids")
     if (ok and err is not None) or (
         not ok and (not isinstance(err, str) or err not in ERRORS)
@@ -432,9 +444,9 @@ def attempt():
         return error("Alumne o missió inexistent", 404)
     db = get_db()
     cur = db.execute(
-        """INSERT INTO attempts (student_id, mission_id, success, error_type)
-           VALUES (?, ?, ?, ?)""",
-        (s, m, int(ok), err),
+        """INSERT INTO attempts (student_id, mission_id, success, level, error_type)
+           VALUES (?, ?, ?, ?, ?)""",
+        (s, m, int(ok), level, err),
     )
     if ok:  # la recomanació / reforç ja s'ha complert
         db.execute("DELETE FROM assignments WHERE student_id=? AND mission_id=?", (s, m))
@@ -449,7 +461,21 @@ def progress_for(student_id):
            WHERE student_id=? ORDER BY mission_id""",
         (student_id,),
     )
-    return dict(completed=completed_missions(student_id), assigned=[r[0] for r in assigned])
+    levels = get_db().execute(
+        """SELECT a.mission_id, a.level FROM attempts a
+           WHERE a.student_id=? AND a.success=1
+             AND a.id > COALESCE((
+                 SELECT r.attempt_id FROM mission_resets r
+                 WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
+                 ORDER BY r.id DESC LIMIT 1), 0)
+           GROUP BY a.mission_id, a.level ORDER BY a.mission_id, a.level""",
+        (student_id,),
+    )
+    passed = {}
+    for r in levels:
+        passed.setdefault(r["mission_id"], []).append(r["level"])
+    return dict(completed=completed_missions(student_id), assigned=[r[0] for r in assigned],
+                completed_levels=passed)
 
 
 @app.get("/api/progress/<int:student_id>")
@@ -654,7 +680,7 @@ def stats():
 
     students = db.execute(
         f"""SELECT s.id, s.name, s.student_code, s.class_name,
-           COUNT(DISTINCT CASE WHEN a.success=1 AND a.id > COALESCE((
+           COUNT(DISTINCT CASE WHEN a.success=1 AND a.level=2 AND a.id > COALESCE((
                SELECT r.attempt_id FROM mission_resets r
                WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
                ORDER BY r.id DESC LIMIT 1), 0)
