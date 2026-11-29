@@ -27,6 +27,30 @@ FALLBACK_HINTS = {
         "Torna a mirar quin tipus de recurs ha d'anar a cada lloc dins del condicional.",
         "Condició de classificació invertida o incorrecta.",
     ),
+    "INVALID_PARAMETER": (
+        "Fixa't en els valors que accepta cada funció i en què represents el paràmetre.",
+        "Paràmetre inexistent o fora del rang permès.",
+    ),
+    "INVALID_BUILDING": (
+        "Comprova els noms d'edifici disponibles abans de connectar-los al reactor.",
+        "Edifici inexistent a connectar().",
+    ),
+    "MISSING_CONNECTION": (
+        "Quina acció ha de passar abans d'activar el reactor? Fixa't en l'ordre de les funcions.",
+        "S'activa el reactor sense connectar tots els edificis.",
+    ),
+    "INSUFFICIENT_ENERGY": (
+        "Compara la càrrega de la bateria amb l'energia que demana el cas abans d'activar.",
+        "Quantitat generada insuficient per a la necessitat energètica.",
+    ),
+    "OVERHEAT": (
+        "Observa com afecta cada generació a la temperatura: hi ha alguna funció que la redueixi?",
+        "Límit de temperatura superat; falta refredar o un ordre diferent.",
+    ),
+    "MISSING_ACTIVATION": (
+        "El programa acaba, però el reactor no s'ha posat en marxa. Quina funció falta?",
+        "Falta la crida final a activar_reactor().",
+    ),
 }
 
 

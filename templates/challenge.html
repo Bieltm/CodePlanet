@@ -12,13 +12,15 @@
     <script defer src="{{ url_for('static', filename='js/simulators/robot.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/simulators/greenhouse.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/simulators/warehouse.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/simulators/reactor.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/challenge.js') }}"></script>
 </head>
 <body>
 
 <main class="challenge-page"
       data-mission-id="{{ mission_id|default(2) }}"
-      data-student-id="{{ student_id|default('', true) }}">
+      data-student-id="{{ student_id|default('', true) }}"
+      data-completed-levels="{{ completed_levels|default([])|join(',') }}">
 
     <header class="topbar">
         <a href="/colony" class="back-button">← Tornar a la colònia</a>

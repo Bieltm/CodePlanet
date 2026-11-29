@@ -27,6 +27,11 @@ def init_db():
             db.execute(f"ALTER TABLE students ADD COLUMN {col} TEXT")
     for r in db.execute("SELECT id, name FROM students WHERE name_norm IS NULL").fetchall():
         db.execute("UPDATE students SET name_norm=? WHERE id=?", (normalitzar_nom(r["name"]), r["id"]))
+    # Els intents anteriors als nivells es consideren superats al darrer nivell.
+    attempt_cols = {r["name"] for r in db.execute("PRAGMA table_info(attempts)")}
+    if "level" not in attempt_cols:
+        db.execute("ALTER TABLE attempts ADD COLUMN level INTEGER NOT NULL DEFAULT 0")
+        db.execute("UPDATE attempts SET level=2 WHERE success=1")
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_students_code ON students(student_code)")
     db.commit()
 

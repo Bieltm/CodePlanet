@@ -28,7 +28,8 @@ function updateColonyMap(completed, assigned) {
     const edificis = [
         { missio: 1, id: "base", nom: "Base", acabat: "Construïda" },
         { missio: 2, id: "hivernacle", nom: "Hivernacle", acabat: "Construït" },
-        { missio: 3, id: "magatzem", nom: "Magatzem", acabat: "Construït" }
+        { missio: 3, id: "magatzem", nom: "Magatzem", acabat: "Construït" },
+        { missio: 4, id: "reactor", nom: "Reactor", acabat: "Actiu" }
     ];
 
     let construits = 0;

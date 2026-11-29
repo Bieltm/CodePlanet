@@ -33,8 +33,8 @@
         {
           nom: 'Nivell 1',
           cases: [
-            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 2 }, base: { x: 3, y: 0 } },
-            { robot: { x: 0, y: 0 }, box: { x: 0, y: 1 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } }
+            { robot: { x: 0, y: 2 }, box: { x: 2, y: 2 }, obstacle: null, base: { x: 0, y: 0 } },
+            { robot: { x: 3, y: 0 }, box: { x: 1, y: 0 }, obstacle: null, base: { x: 3, y: 2 } }
           ]
         },
         {
@@ -109,6 +109,40 @@
           cases: [
             { items: [['Aigua neta', 'aigua', true], ['Aigua bruta', 'aigua', false], ['Eina', 'eines', true], ['Eina bruta', 'eines', false], ['Aigua neta 2', 'aigua', true]] },
             { items: [['Eina', 'eines', true], ['Aigua bruta', 'aigua', false], ['Eina 2', 'eines', false], ['Aigua neta', 'aigua', true], ['Aigua bruta 2', 'aigua', false], ['Eina 3', 'eines', true]] }
+          ]
+        }
+      ]
+    }),
+    4: withLevels({
+      id: 4, number: '04', concept: 'PROGRAMACIÓ · FUNCIONS',
+      title: 'Reactor d’energia',
+      goal: 'Posa en marxa el reactor de CodePlanet: genera energia, controla la temperatura i connecta els edificis abans d’activar-lo.',
+      building: 'Reactor', scene: 'REACTOR D’ENERGIA', sim: 'reactor', editor: 'program',
+      hint: 'Afegeix funcions, tria els paràmetres i canvia’n l’ordre amb ↑ ↓. Generar energia escalfa el reactor: refreda si cal abans d’activar.',
+      functions: [
+        { name: 'generar_energia', label: 'generar_energia(quantitat)', params: [10, 20, 30, 40, 50, 60, 70, 80, 90, 95] },
+        { name: 'refredar', label: 'refredar(quantitat)', params: [10, 20, 30, 40, 50] },
+        { name: 'connectar', label: 'connectar(edifici)', params: ['base', 'hivernacle', 'magatzem'] },
+        { name: 'activar_reactor', label: 'activar_reactor()', params: [] }
+      ],
+      limitTemp: 70,
+      levels: [
+        {
+          nom: 'Nivell 0',
+          cases: [{ need: 40, buildings: ['hivernacle'] }]
+        },
+        {
+          nom: 'Nivell 1',
+          cases: [
+            { need: 70, buildings: ['hivernacle', 'magatzem'] },
+            { need: 60, buildings: ['base', 'magatzem'] }
+          ]
+        },
+        {
+          nom: 'Nivell 2',
+          cases: [
+            { need: 90, buildings: ['base', 'hivernacle', 'magatzem'] },
+            { need: 80, buildings: ['hivernacle', 'magatzem'] }
           ]
         }
       ]

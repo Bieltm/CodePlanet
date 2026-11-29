@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS attempts (
                                         student_id INTEGER NOT NULL,
                                         mission_id INTEGER NOT NULL,
                                         success INTEGER NOT NULL,
+                                        level INTEGER NOT NULL DEFAULT 0,
                                         error_type TEXT,
                                         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                                         FOREIGN KEY (student_id) REFERENCES students(id),
@@ -85,4 +86,5 @@ CREATE TABLE IF NOT EXISTS mission_resets (
 INSERT OR IGNORE INTO missions VALUES
     (1, 'Base central', 'sequences'),
     (2, 'Hivernacle', 'loops'),
-    (3, 'Magatzem', 'arrays_conditionals');
+    (3, 'Magatzem', 'arrays_conditionals'),
+    (4, 'Reactor d’energia', 'functions');

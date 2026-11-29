@@ -17,7 +17,7 @@
     if (MOVES[ins]) {
       const nx = s.x + MOVES[ins][0], ny = s.y + MOVES[ins][1];
       if (nx < 0 || ny < 0 || nx >= m.grid.w || ny >= m.grid.h) return { err: 'out_of_bounds', msg: ins + '(): (' + nx + ', ' + ny + ') és fora de la graella.' };
-      if (nx === c.obstacle.x && ny === c.obstacle.y) return { err: 'collision', msg: ins + '(): hi ha un obstacle a (' + nx + ', ' + ny + ').', bump: { x: nx, y: ny } };
+      if (c.obstacle && nx === c.obstacle.x && ny === c.obstacle.y) return { err: 'collision', msg: ins + '(): hi ha un obstacle a (' + nx + ', ' + ny + ').', bump: { x: nx, y: ny } };
       s.x = nx; s.y = ny; return { msg: ins + '(): el robot va a (' + s.x + ', ' + s.y + ').' };
     }
     if (ins === 'recollir') {
@@ -76,7 +76,7 @@
     ctx.carry.textContent = 'Càrrega: ' + (st.carry ? 'sí' : 'no');
     ctx.cells.forEach(({ x, y, cell }) => {
       const isRobot = st.x === x && st.y === y, isBase = c.base.x === x && c.base.y === y;
-      const isObs = c.obstacle.x === x && c.obstacle.y === y, hasBox = st.boxAt && st.boxAt.x === x && st.boxAt.y === y;
+      const isObs = !!(c.obstacle && c.obstacle.x === x && c.obstacle.y === y), hasBox = st.boxAt && st.boxAt.x === x && st.boxAt.y === y;
       cell.className = 'cell' + (isBase ? ' base' : '') + (isObs ? ' obstacle' : '') + (isRobot ? ' robot-here' : '') +
         (isBase && st.built ? ' built' : '') + (f.bump && f.bump.x === x && f.bump.y === y ? ' bump' : '') +
         (isRobot && f.error && !f.bump ? ' bump' : '');
