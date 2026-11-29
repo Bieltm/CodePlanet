@@ -29,9 +29,8 @@
           nom: 'Nivell 0',
           cases: [
             { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 0 } },
-            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 1 }, base: { x: 3, y: 0 } },
-            // Cas de l’antic nivell 2 (robot avançat): només existeixen els nivells 0, 1 i 2.
-            { robot: { x: 0, y: 2 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } }
+            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 1 }, base: { x: 3, y: 0 } }
+            // S’han eliminat el 3r cas (caixa a 0,0) i el 4t cas avançat: feien massa difícil el nivell 0.
           ]
         },
         {

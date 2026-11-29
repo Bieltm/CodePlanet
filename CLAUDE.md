@@ -23,7 +23,7 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 - La missió només es compta com a completada en passar el nivell 2. El progrés per nivell es desa als intents i es passa a la pàgina amb `data-completed-levels`.
 
 ### Repte 1 · Base central
-- **Nivell 0 · Robot**: 3 casos. El quart cas avançat es va eliminar perquè feia massa difícil. Editor `sequence`.
+- **Nivell 0 · Robot**: 2 casos senzills (caixa a `(1,2)`, base a `(3,0)`; només canvia l'obstacle entre `(1,1)` i `(2,1)`). S'han eliminat el 3r cas (caixa a `(0,0)`, base a `(3,2)`) i el 4t cas avançat perquè feien massa difícil. Editor `sequence`.
 - **Nivell 1 · Sala de control (llums)**: `encendre`/`apagar` amb paràmetres `roja|verda|blava`. `perCase: true`: cada cas s'executa per separat i cal modificar el programa abans del següent. Només l'últim cas registra l'èxit del nivell; els fallits de cada cas sí que es registren.
 - **Nivell 2 · Reactor d'energia (simple)**: sense temperatura ni `refredar`. Tres funcions (`generar_energia`, `connectar`, `activar_reactor`), 3 casos amb objectiu «almenys» i un sol programa que els resol tots. Camp `steps` amb el panell «Com resoldre-ho».
 
@@ -44,8 +44,8 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 - Missatges de commit en català, per exemple: `Simplifica el reactor i afegeix passos i objectius clars`.
 
 ### Estat actual
-- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`) i aquest `CLAUDE.md`.
-- Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas 4, mira quina branca tens activa abans de canviar res.
+- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`), `CLAUDE.md` (`2f8e005`) i robot amb 2 casos (3r i 4t eliminats).
+- Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 3r i el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas de la caixa a `(0,0)` o el 4t cas, mira quina branca tens activa abans de canviar res.
 - El codi `OVERHEAT` es manté al backend per compatibilitat, però el reactor simple ja no el pot generar.
 
 ## Comprovacions
