@@ -1,19 +1,23 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    const studentId = localStorage.getItem("student_id");
-
-    // Si no hi ha alumne registrat, torna a la pantalla inicial
-    if (!studentId) {
+    document.querySelector("#tanca-sessio").addEventListener("click", async () => {
+        await fetch("/api/logout", { method: "POST" });
         window.location.href = "/";
-        return;
-    }
+    });
 
+    // El progrés i l'alumne actiu venen del servidor (sessió + SQLite)
     try {
-        const res = await fetch(`/api/progress/${studentId}`);
+        const res = await fetch("/api/me");
+        if (res.status === 401) {
+            window.location.href = "/";
+            return;
+        }
         if (!res.ok) {
             throw new Error(`Error HTTP ${res.status}`);
         }
-        const progress = await res.json();
-        updateColonyMap(progress.completed || [], progress.assigned || []);
+        const me = await res.json();
+        document.querySelector("#alumne").textContent =
+            `${me.student.name} · ID ${me.student.student_code}`;
+        updateColonyMap(me.completed || [], me.assigned || []);
     } catch (err) {
         console.error("No s'ha pogut carregar el progrés:", err);
     }

@@ -108,20 +108,27 @@
   function sceneLabel(ci, total) { $('scene-label').textContent = mission.scene + (ci != null ? ' · CAS ' + (ci + 1) + '/' + total : ''); }
 
   /* ---------- Intents (API existent) ---------- */
+  // El backend només accepta aquests tipus d’error (app.py: ERRORS); els simuladors usen noms propis.
+  const ERROR_MAP = {
+    collision: 'WRONG_ORDER', out_of_bounds: 'WRONG_ORDER', invalid_pickup: 'WRONG_ORDER',
+    invalid_build: 'WRONG_ORDER', goal_not_reached: 'WRONG_ORDER',
+    out_of_range: 'INDEX_OUT_OF_BOUNDS', infinite_loop: 'INFINITE_LOOP', skipped_plants: 'INCOMPLETE_TRAVERSAL',
+    wrong_operator: 'WRONG_CONDITION', wrong_destination: 'WRONG_CONDITION'
+  };
+  // L’alumne actiu el posa el servidor (sessió Flask) a data-student-id
   function studentId() {
-    let v = main.dataset.studentId;
-    try { v = v || localStorage.getItem('student_id') || localStorage.getItem('studentId'); } catch (e) { /* sense emmagatzematge */ }
-    return v && /^\d+$/.test(v) ? Number(v) : (v || null);
+    const v = main.dataset.studentId;
+    return v && /^\d+$/.test(v) ? Number(v) : null;
   }
   async function postAttempt(success, errorType) {
     const sid = studentId();
     if (!sid) return 'sense alumne identificat';
     try {
       const r = await fetch('/api/attempts', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ student_id: sid, mission_id: mission.id, success, error_type: success ? null : errorType })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ student_id: sid, mission_id: mission.id, success, error_type: success ? null : (ERROR_MAP[errorType] || errorType) })
       });
-      return r.ok ? null : 'error ' + r.status;
+      return r.ok ? null : (r.status === 401 ? 'sessió caducada' : 'error ' + r.status);
     } catch (e) { return 'sense connexió'; }
   }
 
@@ -139,13 +146,13 @@
       trace.appendChild(li); li.scrollIntoView({ block: 'nearest' });
     },
     async onFinish(res) {
-      lastError = res.errorType || null;   // per a la pista de la IA
+      lastError = res.errorType ? (ERROR_MAP[res.errorType] || res.errorType) : null;   // mateix codi que el backend i la IA
       if (res.success) {
         setFeedback('Repte superat! Tots els casos funcionen: ' + mission.building + ' desbloquejat.', 'success');
-        $('colony-link').hidden = false;
       } else setFeedback(res.hint, 'error');
       updateControls();
       const problem = await postAttempt(res.success, res.errorType);
+      if (res.success) $('colony-link').hidden = false;   // només un cop desat l’intent
       if (problem) { const li = CP.h('li', 'warn', 'L’intent no s’ha pogut registrar (' + problem + ').'); trace.appendChild(li); }
     },
     onReset() {

@@ -79,6 +79,13 @@
             background: #baf8d8;
         }
 
+        .form-error {
+            min-height: 1.4em;
+            margin: 0;
+            color: #ff9aa8;
+            font-size: 1rem;
+        }
+
         form input:focus-visible,
         form button:focus-visible {
             outline: 2px solid #8ae6ba;
@@ -90,55 +97,50 @@
 <main>
     <h1>CodePlanet</h1>
     <p>La teva missió és construir una colònia a Mart. Supera un repte de programació per activar cada edifici.</p>
-    <form action="colony.html">
+    <form id="login" novalidate>
         <p>
-            <label for="alias">Àlies d’alumne</label><br>
-            <input id="alias" type="text" placeholder="Pilot01" required>
+            <label for="nom">Nom</label><br>
+            <input id="nom" type="text" placeholder="Marc Garcia" autocomplete="name" maxlength="60" required>
         </p>
         <p>
-            <label for="classe">Classe</label><br>
-            <input id="classe" type="text" placeholder="A" required>
+            <label for="student-code">ID d’alumne (únic)</label><br>
+            <input id="student-code" type="text" placeholder="pilot01" autocomplete="username"
+                   minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]+" required>
         </p>
+        <p id="form-error" class="form-error" role="alert"></p>
         <button type="submit">Entrar a la colònia</button>
     </form>
 </main>
 <script>
-    const formulari = document.querySelector("form");
+    const formulari = document.querySelector("#login");
     const botoEntrada = formulari.querySelector("button");
+    const missatge = document.querySelector("#form-error");
 
     formulari.addEventListener("submit", async (event) => {
         event.preventDefault();
+        missatge.textContent = "";
 
-        const name = document.querySelector("#alias").value.trim();
-        const class_name = document.querySelector("#classe").value.trim();
-
-        if (!name || !class_name) {
-            alert("Omple l’àlies i la classe.");
+        const name = document.querySelector("#nom").value.trim();
+        const student_code = document.querySelector("#student-code").value.trim();
+        if (!name || !student_code) {
+            missatge.textContent = "Omple el nom i l’ID d’alumne.";
             return;
         }
 
         botoEntrada.disabled = true;
-
         try {
-            const resposta = await fetch("/api/students", {
+            const resposta = await fetch("/api/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name, class_name })
+                body: JSON.stringify({ name, student_code })
             });
-
+            const dades = await resposta.json().catch(() => ({}));
             if (!resposta.ok) {
-                throw new Error(`Error del servidor (${resposta.status})`);
+                throw new Error(dades.error || `Error del servidor (${resposta.status})`);
             }
-
-            const { student_id } = await resposta.json();
-            if (!Number.isInteger(student_id)) {
-                throw new Error("El servidor no ha retornat un identificador vàlid.");
-            }
-
-            localStorage.setItem("student_id", String(student_id));
             window.location.assign("/colony");
         } catch (error) {
-            alert(`No s’ha pogut registrar l’alumne. ${error.message}`);
+            missatge.textContent = error.message;
             botoEntrada.disabled = false;
         }
     });

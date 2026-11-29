@@ -1,33 +1,78 @@
+import os
 import re
+import secrets
+import sqlite3
+from datetime import timedelta
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(encoding="utf-8-sig")  # ha d'anar abans d'usar AI_API_KEY
+load_dotenv(encoding="utf-8-sig")  # ha d'anar abans d'usar AI_API_KEY i SECRET_KEY
 
-from flask import Flask, render_template, request, jsonify
-from database import get_db, init_db, close_db
+from flask import Flask, render_template, request, jsonify, session, redirect
+from database import get_db, init_db, close_db, normalitzar_nom
 from ai import generate_hint
 
+DEFAULT_CLASS = "General"  # el login no demana classe
+
+
+def secret_key():
+    """SECRET_KEY del .env; si falta, se'n genera una de segura i es desa al .env."""
+    key = os.environ.get("SECRET_KEY")
+    if not key:
+        key = secrets.token_hex(32)
+        env = Path(__file__).resolve().parent / ".env"
+        text = env.read_text(encoding="utf-8-sig") if env.exists() else ""
+        with env.open("a", encoding="utf-8") as f:
+            f.write(("\n" if text and not text.endswith("\n") else "") + f"SECRET_KEY={key}\n")
+        os.environ["SECRET_KEY"] = key
+    return key
+
+
 app = Flask(__name__)
+app.config.update(
+    SECRET_KEY=secret_key(),
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    SESSION_COOKIE_SAMESITE="Lax",
+)
 app.teardown_appcontext(close_db)
 
 with app.app_context():
     init_db()
 
 
+def current_student():
+    sid = session.get("student_id")
+    if sid is None:
+        return None
+    row = get_db().execute(
+        "SELECT id, name, student_code FROM students WHERE id=?", (sid,)
+    ).fetchone()
+    if row is None:
+        session.clear()
+    return row
+
+
 @app.get("/")
 def index():
+    if current_student():
+        return redirect("/colony")
     return render_template("index.html")
 
 
 @app.get("/colony")
 def colony():
+    if not current_student():
+        return redirect("/")
     return render_template("colony.html")
 
 
 @app.get("/challenge/<int:mission_id>")
 def challenge(mission_id):
-    return render_template("challenge.html", mission_id=mission_id)
+    student = current_student()
+    if not student:
+        return redirect("/")
+    return render_template("challenge.html", mission_id=mission_id, student_id=student["id"])
 
 
 @app.get("/teacher")
@@ -51,6 +96,69 @@ def exists(table, identifier):
     ).fetchone() is not None
 
 
+CODE_RE = re.compile(r"[A-Za-z0-9_-]{3,32}")
+
+
+@app.post("/api/login")
+def login():
+    d = payload()
+    name, code = d.get("name"), d.get("student_code")
+    clean = " ".join(name.split()) if isinstance(name, str) else ""
+    if not clean or len(clean) > 60:
+        return error("El nom és obligatori (màxim 60 caràcters)")
+    if not isinstance(code, str) or not CODE_RE.fullmatch(code.strip()):
+        return error("L'ID ha de tenir entre 3 i 32 caràcters (lletres, números, - o _)")
+    code, norm = code.strip().casefold(), normalitzar_nom(clean)
+    db = get_db()
+    find = "SELECT id, name, name_norm FROM students WHERE student_code=?"
+    row = db.execute(find, (code,)).fetchone()
+    created = row is None
+    if created:
+        try:
+            cur = db.execute(
+                "INSERT INTO students (name, class_name, student_code, name_norm) VALUES (?, ?, ?, ?)",
+                (clean, DEFAULT_CLASS, code, norm),
+            )
+            db.commit()
+            student_id, shown = cur.lastrowid, clean
+        except sqlite3.IntegrityError:  # algú ha registrat el mateix ID just ara
+            db.rollback()
+            row, created = db.execute(find, (code,)).fetchone(), False
+    if not created:
+        if row["name_norm"] != norm:
+            return error("Aquest ID ja pertany a un altre alumne. Revisa el nom o tria un altre ID.", 403)
+        student_id, shown = row["id"], row["name"]
+    session.clear()
+    session["student_id"] = student_id
+    session.permanent = True
+    return jsonify(student_id=student_id, name=shown, student_code=code, created=created), (201 if created else 200)
+
+
+@app.post("/api/logout")
+def logout():
+    session.clear()
+    return jsonify(ok=True)
+
+
+@app.get("/api/me")
+def me():
+    student = current_student()
+    if not student:
+        return error("Cal iniciar sessió", 401)
+    return jsonify(student=dict(student), **progress_for(student["id"]))
+
+
+def acting_student(d):
+    """L'alumne que actua és el de la sessió; si el client envia student_id, ha de coincidir."""
+    student = current_student()
+    if not student:
+        return None, error("Cal iniciar sessió", 401)
+    s = d.get("student_id", student["id"])
+    if s != student["id"]:
+        return None, error("L'alumne no coincideix amb la sessió", 403)
+    return student["id"], None
+
+
 @app.post("/api/students")
 def register():
     d = payload()
@@ -59,8 +167,8 @@ def register():
         return error("Nom i classe obligatoris")
     db = get_db()
     cur = db.execute(
-        "INSERT INTO students (name, class_name) VALUES (?, ?)",
-        (name.strip(), group.strip()),
+        "INSERT INTO students (name, class_name, name_norm) VALUES (?, ?, ?)",
+        (name.strip(), group.strip(), normalitzar_nom(name)),
     )
     db.commit()
     return jsonify(student_id=cur.lastrowid), 201
@@ -92,7 +200,10 @@ def valid_ids(s, m):
 @app.post("/api/attempts")
 def attempt():
     d = payload()
-    s, m = ids(d)
+    s, fail = acting_student(d)
+    if fail:
+        return fail
+    m = d.get("mission_id")
     ok, err = d.get("success"), d.get("error_type")
     if not valid_ids(s, m) or type(ok) is not bool:
         return error("Identificadors o success invàlids")
@@ -112,10 +223,7 @@ def attempt():
     return jsonify(attempt_id=cur.lastrowid), 201
 
 
-@app.get("/api/progress/<int:student_id>")
-def progress(student_id):
-    if not exists("students", student_id):
-        return error("Alumne inexistent", 404)
+def progress_for(student_id):
     db = get_db()
     done = db.execute(
         """SELECT DISTINCT mission_id FROM attempts
@@ -127,10 +235,14 @@ def progress(student_id):
            WHERE student_id=? ORDER BY mission_id""",
         (student_id,),
     )
-    return jsonify(
-        completed=[r[0] for r in done],
-        assigned=[r[0] for r in assigned],
-    )
+    return dict(completed=[r[0] for r in done], assigned=[r[0] for r in assigned])
+
+
+@app.get("/api/progress/<int:student_id>")
+def progress(student_id):
+    if not exists("students", student_id):
+        return error("Alumne inexistent", 404)
+    return jsonify(progress_for(student_id))
 
 
 @app.post("/api/assignments")
@@ -195,7 +307,10 @@ def stats():
 @app.post("/api/hint")
 def hint():
     d = payload()
-    s, m = ids(d)
+    s, fail = acting_student(d)
+    if fail:
+        return fail
+    m = d.get("mission_id")
     options = d.get("selected_options", [])
     current_error = d.get("error_type")
     question = d.get("student_question")

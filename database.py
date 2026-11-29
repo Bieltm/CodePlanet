@@ -13,9 +13,22 @@ def get_db():
     return g.db
 
 
+def normalitzar_nom(nom):
+    return " ".join(nom.split()).casefold()
+
+
 def init_db():
-    get_db().executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
-    get_db().commit()
+    db = get_db()
+    db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
+    # Migració no destructiva de bases de dades anteriors (sense student_code / name_norm).
+    cols = {r["name"] for r in db.execute("PRAGMA table_info(students)")}
+    for col in ("student_code", "name_norm"):  # noms constants
+        if col not in cols:
+            db.execute(f"ALTER TABLE students ADD COLUMN {col} TEXT")
+    for r in db.execute("SELECT id, name FROM students WHERE name_norm IS NULL").fetchall():
+        db.execute("UPDATE students SET name_norm=? WHERE id=?", (normalitzar_nom(r["name"]), r["id"]))
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_students_code ON students(student_code)")
+    db.commit()
 
 
 def close_db(error=None):
