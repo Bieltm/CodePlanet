@@ -1,260 +1,240 @@
 <!doctype html>
 <html lang="ca">
-<style>
-    * { box-sizing: border-box; }
-
-    body {
-        margin: 0;
-        min-height: 100vh;
-        padding: clamp(24px, 6vw, 88px);
-        background:
-                radial-gradient(ellipse at 80% 90%, #743d32, transparent 65%),
-                #101522;
-        color: #f8f4ec;
-        font: 1rem system-ui, sans-serif;
-    }
-
-    h1 {
-        margin: 0;
-        font-size: clamp(3rem, 9vw, 7rem);
-        letter-spacing: -0.07em;
-    }
-
-    h2 { margin-bottom: 0; }
-    p { color: #d9cec5; }
-
-    button {
-        width: min(100%, 230px);
-        min-height: 110px;
-        margin: 12px 10px 0 0;
-        padding: 16px;
-        border: 1px solid #f4bb80;
-        border-radius: 14px;
-        background: #442c24;
-        color: #ffe1b4;
-        font: inherit;
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    button:enabled:hover {
-        background: #654033;
-    }
-
-    button:disabled {
-        border: 1px dashed #8491a6;
-        background: #212b3b;
-        color: #ced7e5;
-        cursor: default;
-    }
-
-    button.construit {
-        border: 1px solid #8ae6ba;
-        background: #173d34;
-        color: #baf8d8;
-        box-shadow: 0 0 22px #8ae6ba33;
-    }
-    .mapa {
-        position: relative;
-        width: min(100%, 1100px);
-        aspect-ratio: 3 / 2;
-        border: 1px solid #a76346;
-        border-radius: 22px;
-        background: #713a2c url("../static/images/colonia-mart.png") center / cover no-repeat;
-    }
-    .mapa button {
-        position: absolute;
-        top: 50%;
-        left: var(--posicio);
-        transform: translateX(-50%);
-        width: 26%;
-        min-height: 44px;
-        margin: 0;
-        padding: 8px;
-        font-size: clamp(.75rem, 1.4vw, 1rem);
-    }
-
-    #base { --posicio: 22%; }
-    #hivernacle { --posicio: 50%; }
-    #magatzem { --posicio: 80%; }
-    #barra-progres {
-        display: block;
-        width: min(100%, 280px);
-        height: 12px;
-        margin: 0 0 16px;
-        accent-color: #8ae6ba;
-    }
-    .mapa button:enabled:not(.construit)::before {
-        content: "";
-        display: inline-block;
-        width: 8px;
-        height: 8px;
-        margin-right: 8px;
-        border-radius: 50%;
-        background: #ffd08e;
-        box-shadow: 0 0 10px #ffad57;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .mapa button:enabled:not(.construit)::before {
-            animation: balisa 1.8s ease-out infinite;
-        }
-    }
-
-    @keyframes balisa {
-        from { box-shadow: 0 0 0 0 #ffad57bb; }
-        to   { box-shadow: 0 0 0 7px #ffad5700; }
-    }
-    body {
-        padding: 28px max(20px, calc((100% - 1100px) / 2)) 32px;
-    }
-
-    h1 {
-        font-size: clamp(2.4rem, 6vw, 4rem);
-        line-height: 1.05;
-    }
-
-    h2 {
-        margin-top: 16px;
-    }
-
-    .mapa {
-        box-shadow: 0 16px 50px #080b1280, inset 0 0 48px #160b0755;
-    }
-    .mapa {
-        aspect-ratio: 16 / 9;
-        background-size: 100% auto;
-        background-position: center top;
-    }
-
-    .mapa button {
-        top: 59%;
-    }
-    .mapa:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) {
-        border-color: #8ae6ba;
-        box-shadow: 0 0 36px #8ae6ba55, 0 16px 50px #080b1280;
-    }
-
-    body:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) #progres {
-        color: #baf8d8;
-        font-weight: 700;
-    }
-    .insignies {
-        display: none;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 12px 0 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .insignies li {
-        display: none;
-        padding: 6px 12px;
-        border: 1px solid #449c7c;
-        border-radius: 999px;
-        background: #173d34;
-        color: #baf8d8;
-        font-size: .9rem;
-    }
-
-    .mapa:has(.construit) + .insignies {
-        display: flex;
-    }
-
-    .mapa:has(#base.construit) + .insignies .insignia-base,
-    .mapa:has(#hivernacle.construit) + .insignies .insignia-hivernacle,
-    .mapa:has(#magatzem.construit) + .insignies .insignia-magatzem {
-        display: block;
-    }
-
-    body { padding-top: 84px; }
-
-    .bustia-boto {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 30;
-        display: grid;
-        place-items: center;
-        width: 56px;
-        min-height: 56px;
-        margin: 0;
-        padding: 0;
-        border-radius: 50%;
-        background: #442c24;
-        color: #ffe1b4;
-        font-size: 1.5rem;
-        box-shadow: 0 8px 24px #080b1280;
-    }
-    .bustia-boto:hover { background: #654033; }
-    .bustia-icon { display: block; }
-    .bustia-comptador {
-        position: absolute;
-        top: -6px;
-        right: -6px;
-        display: grid;
-        place-items: center;
-        min-width: 22px;
-        height: 22px;
-        padding: 0 5px;
-        border-radius: 999px;
-        background: #ffad57;
-        color: #241208;
-        font-size: .75rem;
-        font-weight: 700;
-    }
-    .bustia-comptador[hidden] { display: none; }
-    .bustia-fons { position: fixed; inset: 0; z-index: 40; background: #080b12aa; }
-    .bustia-fons[hidden] { display: none; }
-    .bustia-panell {
-        position: fixed;
-        top: 0;
-        right: 0;
-        z-index: 50;
-        box-sizing: border-box;
-        width: min(100%, 380px);
-        height: 100vh;
-        height: 100dvh;
-        padding: 20px;
-        overflow-y: auto;
-        background: #141b29;
-        border-left: 1px solid #a76346;
-        box-shadow: -12px 0 40px #080b1280;
-        transform: translateX(105%);
-        transition: transform .3s ease;
-    }
-    .bustia-panell.obert { transform: translateX(0); }
-    .bustia-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .bustia-cap h2 { margin: 0; font-size: 1.4rem; }
-    .bustia-tanca { width: 40px; min-height: 40px; margin: 0; padding: 0; font-size: 1.1rem; }
-    .bustia-llista { display: grid; gap: 12px; margin-top: 16px; }
-    .missatge {
-        padding: 14px 18px;
-        border: 1px solid #a76346;
-        border-left: 4px solid #ffad57;
-        border-radius: 12px;
-        background: #1a2030;
-    }
-    .missatge.llegit { border-left-color: #8ae6ba; }
-    .missatge .meta { color: #d9cec5; font-size: .85rem; }
-    .missatge .cos { white-space: pre-wrap; margin: 8px 0; }
-    .missatge button {
-        width: auto;
-        min-height: 44px;
-        margin: 6px 8px 0 0;
-        padding: 10px 16px;
-        font-size: .9rem;
-    }
-    .bustia-buid { color: #8491a6; }
-    @media (prefers-reduced-motion: reduce) { .bustia-panell { transition: none; } }
-</style>
-
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CodePlanet</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <script src="/static/js/colony.js"></script>
+    <style>
+        body { padding: 28px max(20px, calc((100% - 1100px) / 2)) 32px; }
+
+        h1 {
+            margin: 0;
+            color: var(--accent-2);
+            font-size: clamp(2.4rem, 6vw, 4rem);
+            line-height: 1.05;
+            letter-spacing: -.04em;
+        }
+        h2 { margin: 1rem 0 0; }
+        p { color: var(--muted); }
+
+        #tanca-sessio {
+            width: min(100%, 230px);
+            min-height: 44px;
+            margin: 12px 10px 0 0;
+            padding: .6rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            background: var(--surface-2);
+            color: var(--text);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        #tanca-sessio:hover { border-color: var(--accent); background: #213a4d; }
+
+        #barra-progres {
+            display: block;
+            width: min(100%, 280px);
+            height: 12px;
+            margin: 0 0 16px;
+            accent-color: var(--accent);
+        }
+
+        .mapa {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            width: min(100%, 1100px);
+            margin: 1.5rem 0 0;
+            padding: 1.5rem;
+            background: linear-gradient(180deg, var(--surface), var(--bg-deep));
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            box-shadow: 0 12px 34px #0006;
+        }
+        .mapa::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 8%;
+            right: 8%;
+            height: 1px;
+            background: var(--border);
+        }
+        .mapa button {
+            position: relative;
+            z-index: 1;
+            min-height: 110px;
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            background: var(--surface-2);
+            color: var(--text);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .15s;
+        }
+        .mapa button:hover:enabled:not(.construit) { border-color: var(--accent); background: #213a4d; }
+        .mapa button:disabled { cursor: default; }
+        .mapa button:disabled:not(.construit) {
+            border-style: dashed;
+            background: var(--bg-deep);
+            color: var(--muted);
+        }
+        .mapa button:enabled:not(.construit)::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: .5rem;
+            border-radius: 50%;
+            background: var(--warn);
+            box-shadow: 0 0 10px #fbbf2488;
+        }
+        .mapa button.construit {
+            border-color: var(--ok);
+            background: #173d34;
+            color: var(--accent-2);
+            box-shadow: 0 0 20px #4ade8033;
+        }
+        .mapa button.construit::before { content: "✓ "; color: var(--ok); }
+
+        .mapa:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) {
+            border-color: var(--accent);
+            box-shadow: 0 0 32px #2dd4bf44, 0 12px 34px #0006;
+        }
+        body:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) #progres {
+            color: var(--accent-2);
+            font-weight: 700;
+        }
+
+        .insignies {
+            display: none;
+            flex-wrap: wrap;
+            gap: .5rem;
+            margin: 1rem 0 0;
+            padding: 0;
+            list-style: none;
+        }
+        .insignies li {
+            display: none;
+            padding: .35rem .75rem;
+            border: 1px solid #449c7c;
+            border-radius: 999px;
+            background: #173d34;
+            color: var(--accent-2);
+            font-size: .9rem;
+        }
+        .mapa:has(.construit) + .insignies { display: flex; }
+        .mapa:has(#base.construit) + .insignies .insignia-base,
+        .mapa:has(#hivernacle.construit) + .insignies .insignia-hivernacle,
+        .mapa:has(#magatzem.construit) + .insignies .insignia-magatzem { display: block; }
+
+        .bustia-boto {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 30;
+            display: grid;
+            place-items: center;
+            width: 56px;
+            min-height: 56px;
+            margin: 0;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            background: var(--surface-2);
+            color: var(--accent-2);
+            font-size: 1.5rem;
+            box-shadow: 0 8px 24px #0006;
+        }
+        .bustia-boto:hover { border-color: var(--accent); background: #213a4d; }
+        .bustia-icon { display: block; }
+        .bustia-comptador {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            display: grid;
+            place-items: center;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--accent);
+            color: var(--ink);
+            font-size: .75rem;
+            font-weight: 700;
+        }
+        .bustia-comptador[hidden] { display: none; }
+        .bustia-fons { position: fixed; inset: 0; z-index: 40; background: #050b13bb; }
+        .bustia-fons[hidden] { display: none; }
+        .bustia-panell {
+            position: fixed;
+            top: 0;
+            right: 0;
+            z-index: 50;
+            width: min(100%, 380px);
+            height: 100vh;
+            height: 100dvh;
+            padding: 20px;
+            overflow-y: auto;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            box-shadow: -12px 0 40px #0008;
+            transform: translateX(105%);
+            transition: transform .3s ease;
+        }
+        .bustia-panell.obert { transform: translateX(0); }
+        .bustia-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .bustia-cap h2 { margin: 0; font-size: 1.4rem; }
+        .bustia-tanca {
+            width: 40px;
+            min-height: 40px;
+            margin: 0;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+        .bustia-llista { display: grid; gap: 12px; margin-top: 16px; }
+        .missatge {
+            padding: .85rem 1rem;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--warn);
+            border-radius: var(--r-sm);
+            background: var(--bg-deep);
+        }
+        .missatge.llegit { border-left-color: var(--accent); }
+        .missatge .meta { color: var(--muted); font-size: .85rem; }
+        .missatge .cos { white-space: pre-wrap; margin: .5rem 0; }
+        .missatge button {
+            width: auto;
+            min-height: 44px;
+            margin: 6px 8px 0 0;
+            padding: .5rem 1rem;
+            border: 1px solid var(--accent);
+            border-radius: var(--r-sm);
+            background: var(--accent);
+            color: var(--ink);
+            font-size: .9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .bustia-buid { color: var(--muted); }
+
+        @media (max-width: 640px) {
+            .mapa { grid-template-columns: 1fr; padding: 1rem; }
+            .mapa::before { display: none; }
+        }
+    </style>
 </head>
-<script src="/static/js/colony.js"></script>
 <body>
 <h1>CodePlanet</h1>
 <h2>Mapa de la colònia</h2>
@@ -278,10 +258,10 @@
         aria-expanded="false" aria-controls="bustia-panell">
     <svg class="bustia-icon" viewBox="0 0 24 24" width="30" height="30" fill="none"
          aria-hidden="true" focusable="false">
-        <path d="M11 17h2v5h-2z" fill="#ffe1b4"/>
-        <path d="M4 17h16v2H4z" fill="#f4bb80"/>
-        <path d="M3 10a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7H3z" fill="#ffe1b4"/>
-        <rect x="6.5" y="7.4" width="9" height="1.8" rx=".9" fill="#442c24"/>
+        <path d="M11 17h2v5h-2z" fill="#5eead4"/>
+        <path d="M4 17h16v2H4z" fill="#2dd4bf"/>
+        <path d="M3 10a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7H3z" fill="#5eead4"/>
+        <rect x="6.5" y="7.4" width="9" height="1.8" rx=".9" fill="#03211e"/>
         <path d="M20 10V5.5" stroke="#ff6b6b" stroke-width="1.8" stroke-linecap="round"/>
         <path d="M20 5.5h3l-1 2h-2z" fill="#ff6b6b"/>
     </svg>

@@ -1,24 +1,4 @@
-/* CodePlanet · challenge.css — interfície comuna dels reptes (estil centre de control espacial) */
-:root {
-  --bg: #060d16; --bg-deep: #050b13; --surface: #0f1d2b; --surface-2: #172a3b; --border: #24445a;
-  --text: #e6f1f5; --muted: #8fa8b7; --accent: #2dd4bf; --accent-2: #5eead4; --ink: #03211e;
-  --ok: #4ade80; --warn: #fbbf24; --err: #fb7185; --violet: #a78bfa;
-  --ui: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --code: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", Menlo, monospace;
-  --r: 12px; --r-sm: 8px; --gap: 1.25rem;
-}
-*, *::before, *::after { box-sizing: border-box; }
-
-body {
-  margin: 0; min-height: 100vh; color: var(--text); font: 1rem/1.55 var(--ui);
-  background:
-    radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent), radial-gradient(1px 1px at 78% 8%, #fff7 50%, transparent),
-    radial-gradient(1.5px 1.5px at 44% 62%, #5eead4aa 50%, transparent), radial-gradient(1px 1px at 90% 74%, #fff6 50%, transparent),
-    radial-gradient(1px 1px at 25% 88%, #fff6 50%, transparent), radial-gradient(1px 1px at 62% 33%, #fff5 50%, transparent),
-    radial-gradient(900px 480px at 88% -8%, #2dd4bf26, transparent 65%),
-    radial-gradient(700px 400px at 5% 105%, #a78bfa1f, transparent 60%), var(--bg);
-  background-attachment: fixed;
-}
+/* CodePlanet · challenge.css — interfície dels reptes. Paleta i fons: theme.css */
 .challenge-page { display: grid; gap: var(--gap); width: 100%; max-width: 1180px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
 .challenge-page h1, .challenge-page h2, .challenge-page p { margin: 0; }
 
