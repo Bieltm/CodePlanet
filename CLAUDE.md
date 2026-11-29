@@ -34,7 +34,7 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
   - Nivell 1 (`nested`, 8 línies, 4 buits): `if recurs.tipus [op0] "aigua"` amb `if recurs.net` niat i `else`; slots `op0` (`eq`/`ne`), `d1`, `d2`, `d3`; solució `==`/hivernacle/reciclatge/taller.
   - Nivell 2 (`sequential`, 7 línies, 5 buits): tres `if` independents sense `else` (`eines`, `aigua and net`, `aigua and not net`); slots `d1`, `op1`, `d2`, `op2`, `d3`; solució `taller`/`and`/hivernacle/`and not`/reciclatge.
   - `warehouse.js` llegeix `m.shape` (`elif` per defecte) i mostra els comparadors/operadors triats al pas a pas, amb números de línia que coincideixen amb el codi visible. Si cap condició envia el recurs, marca l'error amb l'hint corresponent.
-  - L'explicació de dalt del codi (`#mission-description`, que ve de `active.goal`) comença **igual als 3 nivells** amb la frase del nivell 0: «Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller.» Els nivells 1 i 2 hi afegeixen una frase que explica la seva estructura (condició niada / tres if sense else), perquè l'alumne sempre sàpiga què ha de fer.
+  - L'explicació de dalt del codi (`#mission-description`, que ve de `active.goal`) comença **igual als 3 nivells** amb la regla de classificació (el `goal` de la missió): «Classifica cada recurs de la cinta: aigua neta a l’hivernacle, aigua bruta al reciclatge i eines al taller.» El nivell 0 mostra només la regla; els nivells 1 i 2 hi afegeixen una frase curta sobre la seva estructura (condició niada / tres if sense else). Així l'alumne sempre sap què ha de fer abans de mirar el codi.
 
 ## Convencions importants
 - `withLevels()` etiqueta els casos amb `level`/`levelName` i els aplana a `m.cases`.

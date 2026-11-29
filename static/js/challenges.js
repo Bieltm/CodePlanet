@@ -131,7 +131,7 @@
       levels: [
         {
           nom: 'Nivell 0',
-          goal: 'Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller.',
+          goal: 'Classifica cada recurs de la cinta: aigua neta a l’hivernacle, aigua bruta al reciclatge i eines al taller.',
           code: [
             { parts: ['for recurs in recursos:'] },
             { indent: 1, parts: ['if recurs.tipus == "aigua" ', { slot: 'op' }, ' recurs.net:'] },
@@ -154,7 +154,7 @@
         {
           nom: 'Nivell 1',
           shape: 'nested',
-          goal: 'Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller. En aquest nivell la classificació està niada dins d’un segon if: tria == o != i el destí de cada branca.',
+          goal: 'Classifica cada recurs de la cinta: aigua neta a l’hivernacle, aigua bruta al reciclatge i eines al taller. En aquest nivell la classificació està niada dins d’un segon if: tria == o != i el destí de cada branca.',
           code: [
             { parts: ['for recurs in recursos:'] },
             { indent: 1, parts: ['if recurs.tipus ', { slot: 'op0' }, ' "aigua":'] },
@@ -179,7 +179,7 @@
         {
           nom: 'Nivell 2',
           shape: 'sequential',
-          goal: 'Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller. En aquest nivell la mateixa classificació està escrita en tres if independents sense else: tria els dos operadors i els tres destins.',
+          goal: 'Classifica cada recurs de la cinta: aigua neta a l’hivernacle, aigua bruta al reciclatge i eines al taller. En aquest nivell la mateixa classificació està escrita en tres if independents sense else: tria els dos operadors i els tres destins.',
           code: [
             { parts: ['for recurs in recursos:'] },
             { indent: 1, parts: ['if recurs.tipus == "eines":'] },
