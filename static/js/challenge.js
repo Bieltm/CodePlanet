@@ -18,6 +18,14 @@
   };
   let unlocked = firstPending(), activeLevel = unlocked;
   const isAllowed = i => i <= unlocked || passed.includes(i);
+  const levelLabel = i => levels[i].nom + (isAllowed(i) ? '' : ' · Bloquejat');
+  // L'etiqueta i l'estat desactivat s'actualitzen junts en desbloquejar un nivell.
+  function syncLevelOptions() {
+    for (let i = 0; i < levels.length; i++) {
+      levelSelect.options[i].textContent = levelLabel(i);
+      levelSelect.options[i].disabled = !isAllowed(i);
+    }
+  }
   const activeCases = () => levels[activeLevel].cases;
   const isFinalLevel = () => activeLevel === levels.length - 1;
   let active = { ...mission, ...levels[activeLevel] }, sim = CP.simulators[active.sim];
@@ -48,13 +56,12 @@
       table.appendChild(tr);
       return tr;
     };
-    row(['Objectiu', `Bateria ${c.need}% · ${c.buildings.join(', ')} · temperatura màxima ${active.limitTemp}°`]);
-    row(['Línia', 'Funció', 'Bateria', 'Temperatura', 'Connectats / encesos'], true);
-    r.frames.filter(f => f.line != null).forEach(f => {
-      const st = f.state, tr = row([f.line, fnCode(active.example.program[f.line - 1]),
-        st.battery + '%', st.temp + '°',
-        st.powered.length ? 'encesos: ' + st.powered.join(', ')
-          : st.connected.length ? 'connectats: ' + st.connected.join(', ') : '—']);
+    const frames = r.frames.filter(f => f.line != null), cols = (frames[0] && frames[0].vars || []).map(v => v[0]);
+    row(['Objectiu', active.example.summary || active.goal]);
+    row(['Línia', 'Funció', ...cols], true);
+    frames.forEach(f => {
+      const tr = row([f.line, fnCode(active.example.program[f.line - 1]),
+        ...(f.vars || []).map(v => v[1])]);
       tr.title = f.msg;
     });
     body.appendChild(table);
@@ -209,7 +216,8 @@
     wrong_operator: 'WRONG_CONDITION', wrong_destination: 'WRONG_CONDITION',
     invalid_parameter: 'INVALID_PARAMETER', invalid_building: 'INVALID_BUILDING',
     missing_connection: 'MISSING_CONNECTION', insufficient_energy: 'INSUFFICIENT_ENERGY',
-    overheat: 'OVERHEAT', missing_activation: 'MISSING_ACTIVATION'
+    overheat: 'OVERHEAT', missing_activation: 'MISSING_ACTIVATION',
+    invalid_light: 'INVALID_LIGHT', wrong_lights: 'WRONG_LIGHTS'
   };
   // L’alumne actiu el posa el servidor (sessió Flask) a data-student-id
   function studentId() {
@@ -256,7 +264,7 @@
       if (res.success) {
         passed.push(activeLevel);
         unlocked = firstPending();
-        for (let i = 0; i < levels.length; i++) levelSelect.options[i].disabled = !isAllowed(i);
+        syncLevelOptions();
       }
       if (res.success && finalLevel) $('colony-link').hidden = false;
       if (problem) { const li = CP.h('li', 'warn', 'L’intent no s’ha pogut registrar (' + problem + ').'); trace.appendChild(li); }
@@ -282,11 +290,8 @@
   btn.step.addEventListener('click', () => runner.step());
   btn.run.addEventListener('click', () => runner.play());
   btn.reset.addEventListener('click', () => runner.reset());
-  levels.forEach((level, i) => {
-    const o = new Option(level.nom + (isAllowed(i) ? '' : ' · Bloquejat'), String(i));
-    o.disabled = !isAllowed(i);
-    levelSelect.append(o);
-  });
+  levels.forEach((level, i) => levelSelect.append(new Option(levelLabel(i), String(i))));
+  syncLevelOptions();
   levelSelect.value = String(activeLevel);
   levelSelect.addEventListener('change', () => {
     const i = Number(levelSelect.value);

@@ -48,9 +48,13 @@
   function simulate(program, c, m) {
     const s = initial(), frames = [];
     let err = null;
-    const push = (line, msg, extra) => frames.push({ line, msg,
-      state: { battery: s.battery, temp: s.temp, connected: s.connected.slice(), active: s.active, powered: s.powered.slice() },
-      ...(extra || {}) });
+    const push = (line, msg, extra) => {
+      const state = { battery: s.battery, temp: s.temp, connected: s.connected.slice(), active: s.active, powered: s.powered.slice() };
+      frames.push({ line, msg, state,
+        vars: [['bateria', state.battery + '%'], ['temperatura', state.temp + '°'],
+               ['connectats', state.connected.join(', ') || '—'], ['encesos', state.powered.join(', ') || '—']],
+        ...(extra || {}) });
+    };
 
     push(null, `Objectiu: ${c.need}% per a ${c.buildings.join(', ')}. Temperatura màxima ${m.limitTemp}°.`);
     for (let i = 0; i < program.length && !err && !s.active; i++) {

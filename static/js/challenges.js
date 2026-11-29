@@ -29,12 +29,40 @@
           nom: 'Nivell 0',
           cases: [
             { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 0 } },
-            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 1 }, base: { x: 3, y: 0 } }
+            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 1 }, base: { x: 3, y: 0 } },
+            // Casos de l’antic nivell 2 (robot avançat): només existeixen els nivells 0, 1 i 2.
+            { robot: { x: 0, y: 2 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } },
+            { robot: { x: 3, y: 0 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 2 }, base: { x: 0, y: 2 } }
           ]
         },
         {
-          // Aprenentatge de funcions amb paràmetres dins del mateix repte.
+          // Pont entre el nivell 0 i el reactor: funcions amb paràmetres sense efectes amagats.
           nom: 'Nivell 1',
+          title: 'Sala de control', concept: 'PROGRAMACIÓ · FUNCIONS',
+          scene: 'SALA DE CONTROL', building: 'Sala de control',
+          goal: 'Deixa enceses exactament les llums que demana el cas. Les altres han de quedar apagades.',
+          hint: 'Clica una funció per afegir-la i tria la llum al desplegable. Clica una línia per veure quines llums queden enceses.',
+          rules: ['Objectiu: només les llums indicades', 'encendre(llum) l’encén · apagar(llum) l’apaga',
+                  'L’última ordre sobre una llum és la que compta'],
+          example: {
+            title: 'Exemple resolt · només la llum roja',
+            summary: 'Objectiu: només la roja encesa',
+            program: [{ fn: 'encendre', param: 'roja' }]
+          },
+          sim: 'lights', editor: 'program',
+          functions: [
+            { name: 'encendre', label: 'encendre(llum)', params: ['roja', 'verda', 'blava'] },
+            { name: 'apagar', label: 'apagar(llum)', params: ['roja', 'verda', 'blava'] }
+          ],
+          cases: [
+            { initial: [], target: ['roja'] },
+            { initial: [], target: ['roja', 'blava'] },
+            { initial: ['verda'], target: ['roja', 'blava'] }
+          ]
+        },
+        {
+          // Nivell avançat: paràmetres amb efectes secundaris i una restricció.
+          nom: 'Nivell 2',
           title: 'Reactor d’energia', concept: 'PROGRAMACIÓ · FUNCIONS',
           scene: 'REACTOR D’ENERGIA', building: 'Reactor',
           goal: 'Posa en marxa el reactor de CodePlanet: genera energia, controla la temperatura i connecta els edificis abans d’activar-lo. Generar energia escalfa el reactor a l’instant (0,8° per cada 1%).',
@@ -43,6 +71,7 @@
                   'Connecta els edificis abans d’activar el reactor'],
           example: {
             title: 'Exemple resolt · 40% per a l’hivernacle',
+            summary: 'Objectiu: 40% · hivernacle · màx. 70°',
             program: [
               { fn: 'generar_energia', param: '40' },
               { fn: 'connectar', param: 'hivernacle' },
@@ -63,13 +92,6 @@
             { need: 60, buildings: ['base', 'magatzem'] },
             { need: 90, buildings: ['base', 'hivernacle', 'magatzem'] },
             { need: 80, buildings: ['hivernacle', 'magatzem'] }
-          ]
-        },
-        {
-          nom: 'Nivell 2',
-          cases: [
-            { robot: { x: 0, y: 2 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } },
-            { robot: { x: 3, y: 0 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 2 }, base: { x: 0, y: 2 } }
           ]
         }
       ]
