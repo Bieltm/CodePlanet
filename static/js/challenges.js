@@ -154,7 +154,7 @@
         {
           nom: 'Nivell 1',
           shape: 'nested',
-          goal: 'Condició niada: primer separa l’aigua de les eines amb == o !=; després mira si l’aigua és neta dins d’un segon if.',
+          goal: 'Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller. En aquest nivell la classificació està niada dins d’un segon if: tria == o != i el destí de cada branca.',
           code: [
             { parts: ['for recurs in recursos:'] },
             { indent: 1, parts: ['if recurs.tipus ', { slot: 'op0' }, ' "aigua":'] },
@@ -179,7 +179,7 @@
         {
           nom: 'Nivell 2',
           shape: 'sequential',
-          goal: 'Tres if independents i sense else: el primer detecta les eines, el segon l’aigua neta i el tercer l’aigua bruta amb and not.',
+          goal: 'Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller. En aquest nivell la mateixa classificació està escrita en tres if independents sense else: tria els dos operadors i els tres destins.',
           code: [
             { parts: ['for recurs in recursos:'] },
             { indent: 1, parts: ['if recurs.tipus == "eines":'] },
