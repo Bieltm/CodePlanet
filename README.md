@@ -2,6 +2,10 @@
 
 Joc educatiu de programació: l'alumne resol reptes en un editor, veu una simulació pas a pas i rep pistes d'un tutor IA. El professor pot veure el progrés, assignar reforços i enviar missatges.
 
+## Provar en línia
+
+Per veure l'app funcionant sense descarregar res, obre la URL pública de PythonAnywhere del projecte. Si encara no està publicada, segueix la guia de [desplegament a PythonAnywhere](DEPLOY.md).
+
 ## Requisits
 
 - Python 3.10 o superior, amb `pip` disponible.
@@ -58,6 +62,7 @@ python app.py
 ## Estructura bàsica
 
 - `app.py`: rutes de pàgina, sessió i API JSON (`/api/*`).
+- `wsgi.py`, `DEPLOY.md`: punt d'entrada i guia per publicar a PythonAnywhere.
 - `database.py`, `schema.sql`: persistència SQLite i migracions.
 - `ai.py`: tutor IA amb respostes de reserva.
 - `templates/`: pàgines Jinja (accés, colònia, reptes i professor).
