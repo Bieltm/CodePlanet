@@ -60,37 +60,42 @@
           ]
         },
         {
-          // Nivell avançat: paràmetres amb efectes secundaris i una restricció.
+          // Funcions amb paràmetres, sense efectes amagats: un sol programa per als 3 casos.
           nom: 'Nivell 2',
           title: 'Reactor d’energia', concept: 'PROGRAMACIÓ · FUNCIONS',
           scene: 'REACTOR D’ENERGIA', building: 'Reactor',
-          goal: 'Posa en marxa el reactor de CodePlanet: genera energia, controla la temperatura i connecta els edificis abans d’activar-lo. Generar energia escalfa el reactor a l’instant (0,8° per cada 1%).',
-          hint: 'Clica una línia per veure què fa abans d’executar. Fixa’t en el cost tèrmic que marca cada paràmetre i refreda entre generacions si cal.',
-          rules: ['Bateria 0–100% · Temperatura 20–70°', 'Generar energia escalfa a l’instant · refredar baixa la temperatura',
-                  'Connecta els edificis abans d’activar el reactor'],
+          goal: 'Carrega la bateria, connecta els edificis i activa el reactor. El mateix programa s’executa en els 3 casos: genera prou energia per al més exigent (50%) i connecta els tres edificis. No cal ser exacte.',
+          hint: 'Segueix els tres passos de «Com resoldre-ho» i clica una línia per veure la bateria i els edificis abans i després. La fitxa «Objectiu» de la simulació diu el mínim d’energia i quins edificis cal il·luminar.',
+          rules: ['Objectiu de cada cas: almenys l’energia indicada i els edificis indicats',
+                  'Un sol programa per als 3 casos: 50% i els tres edificis ho cobreixen tot',
+                  'L’energia sobrant i els edificis extres no són un error',
+                  'activar_reactor() ha de ser l’última línia'],
+          steps: [
+            'Genera energia amb generar_energia(50). Cinquanta és el màxim que demana qualsevol cas.',
+            'Connecta els tres edificis: connectar(base), connectar(hivernacle) i connectar(magatzem).',
+            'Acaba amb activar_reactor(). Això il·lumina els edificis que demana cada cas.'
+          ],
           example: {
-            title: 'Exemple resolt · 40% per a l’hivernacle',
-            summary: 'Objectiu: 40% · hivernacle · màx. 70°',
+            title: 'Exemple resolt · un programa per als 3 casos',
+            summary: 'Objectiu: 50% · els tres edificis · un programa per a tots',
             program: [
-              { fn: 'generar_energia', param: '40' },
+              { fn: 'generar_energia', param: '50' },
+              { fn: 'connectar', param: 'base' },
               { fn: 'connectar', param: 'hivernacle' },
+              { fn: 'connectar', param: 'magatzem' },
               { fn: 'activar_reactor', param: null }
             ]
           },
-          sim: 'reactor', editor: 'program', heatPerUnit: 0.8,
+          sim: 'reactor', editor: 'program',
           functions: [
-            { name: 'generar_energia', label: 'generar_energia(quantitat)', params: [10, 20, 30, 40, 50, 60, 70, 80, 90, 95] },
-            { name: 'refredar', label: 'refredar(quantitat)', params: [10, 20, 30, 40, 50] },
+            { name: 'generar_energia', label: 'generar_energia(quantitat)', params: [10, 20, 30, 40, 50] },
             { name: 'connectar', label: 'connectar(edifici)', params: ['base', 'hivernacle', 'magatzem'] },
             { name: 'activar_reactor', label: 'activar_reactor()', params: [] }
           ],
-          limitTemp: 70,
           cases: [
-            { need: 40, buildings: ['hivernacle'] },
-            { need: 70, buildings: ['hivernacle', 'magatzem'] },
-            { need: 60, buildings: ['base', 'magatzem'] },
-            { need: 90, buildings: ['base', 'hivernacle', 'magatzem'] },
-            { need: 80, buildings: ['hivernacle', 'magatzem'] }
+            { need: 30, buildings: ['hivernacle'] },
+            { need: 40, buildings: ['base', 'magatzem'] },
+            { need: 50, buildings: ['base', 'hivernacle', 'magatzem'] }
           ]
         }
       ]

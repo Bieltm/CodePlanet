@@ -35,6 +35,10 @@ body {
 .mission-intro h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); line-height: 1.1; font-weight: 800; letter-spacing: -.015em; }
 #mission-description { max-width: 62ch; color: var(--muted); }
 .mission-rules { max-width: 72ch; color: var(--warn); font-size: .88rem; }
+.mission-steps { max-width: 72ch; padding: .7rem .9rem; background: #2dd4bf0d; border: 1px solid #2dd4bf44; border-radius: var(--r-sm); }
+.mission-steps h2 { margin: 0 0 .4rem; font-size: .95rem; color: var(--accent); }
+.mission-steps ol { display: grid; gap: .3rem; margin: 0; padding-left: 1.3rem; }
+.mission-steps li { font-size: .9rem; }
 
 /* Panells */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
@@ -129,7 +133,6 @@ body {
 .scene-reactor .reactor-building { padding: .5rem .8rem; border: 1px dashed var(--border); border-radius: var(--r-sm); color: var(--muted); text-transform: capitalize; }
 .scene-reactor .reactor-building.connected { border-style: solid; border-color: var(--accent); color: var(--text); }
 .scene-reactor .reactor-building.powered { border-color: var(--ok); background: #173d34; color: #baf8d8; box-shadow: 0 0 18px #8ae6ba55; }
-.scene-reactor .chip.over { border-color: var(--err); background: #fb71851a; color: var(--err); }
 .program-param { max-width: 10rem; }
 
 /* Exemple resolt i previsió del reactor */

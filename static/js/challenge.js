@@ -69,7 +69,7 @@
     });
     body.appendChild(table);
     body.appendChild(CP.h('p', 'example-note',
-      'Aquest exemple resol el primer cas. Clica una línia del teu programa per veure els mateixos valors abans i després.'));
+      'Aquest exemple mostra una solució possible. Clica una línia del teu programa per veure els mateixos valors abans i després.'));
   }
 
   function renderHeader() {
@@ -81,6 +81,12 @@
     const rules = $('mission-rules');
     rules.hidden = !active.rules;
     rules.textContent = (active.rules || []).join(' · ');
+    const steps = $('mission-steps');
+    steps.hidden = !active.steps;
+    if (active.steps) {
+      const list = $('mission-steps-list'); list.textContent = '';
+      active.steps.forEach(s => list.appendChild(CP.h('li', null, s)));
+    }
     document.title = 'CodePlanet · ' + active.title;
     buildExample();
   }
