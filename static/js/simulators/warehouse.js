@@ -6,6 +6,7 @@
   const expected = r => (r.tipus === 'aigua' ? (r.net ? 'hivernacle' : 'reciclatge') : 'taller');
   const mk = c => c.items.map(([nom, tipus, net], id) => ({ id, nom, tipus, net }));
   const label = r => r.nom + ' (net=' + (r.net ? 'True' : 'False') + ')';
+  const opText = op => op === 'andnot' ? 'and not' : op;
   let ctx = null;
 
   function simulate(sel, c) {
@@ -14,13 +15,20 @@
     push(null, 'Cinta amb ' + items.length + ' recursos.');
     for (const r of items) {
       push(1, 'Següent recurs: ' + label(r) + '.', { st: { current: r.id } });
-      const aigua = r.tipus === 'aigua', cond = OPS[sel.op](aigua, r.net);
-      push(2, 'if tipus == "aigua" ' + (sel.op === 'andnot' ? 'and not' : sel.op) + ' net → ' + (cond ? 'Vertader' : 'Fals') + '.', { st: { current: r.id } });
+      const aigua = r.tipus === 'aigua';
+      const cond = OPS[sel.op](aigua, r.net);
+      push(2, 'if tipus == "aigua" ' + opText(sel.op) + ' net → ' + (cond ? 'Vertader' : 'Fals') + '.', { st: { current: r.id } });
       let dest, line;
       if (cond) { dest = sel.d1; line = 3; }
-      else {
+      else if (sel.op2) {
+        const cond2 = OPS[sel.op2](aigua, r.net);
+        push(4, 'elif tipus == "aigua" ' + opText(sel.op2) + ' net → ' + (cond2 ? 'Vertader' : 'Fals') + '.', { st: { current: r.id } });
+        if (cond2) { dest = sel.d2; line = 5; }
+        else { dest = sel.d3; line = 7; }
+      } else {
         push(4, 'elif tipus == "aigua" → ' + (aigua ? 'Vertader' : 'Fals') + '.', { st: { current: r.id } });
-        if (aigua) { dest = sel.d2; line = 5; } else { dest = 'taller'; line = 7; }
+        if (aigua) { dest = sel.d2; line = 5; }
+        else { dest = sel.d3 || 'taller'; line = 7; }
       }
       const ok = dest === expected(r);
       sent.push({ id: r.id, dest, ok }); if (!ok) wrong.push({ r, dest });
@@ -29,9 +37,9 @@
     let err = null, hint = '';
     if (wrong.length) {
       const w = wrong[0];
-      err = sel.op === 'or' ? 'wrong_operator' : 'wrong_destination';
+      err = (sel.op === 'or' || sel.op2 === 'or' || sel.op2 === 'and') ? 'wrong_operator' : 'wrong_destination';
       hint = err === 'wrong_operator'
-        ? 'Hi ha recursos que entren a la primera condició quan no tocava, com «' + label(w.r) + '». Pensa què fa l’operador amb tipus i net.'
+        ? 'Hi ha recursos que entren en una condició quan no tocava, com «' + label(w.r) + '». Pensa què fan els operadors amb tipus i net.'
         : 'El recurs «' + label(w.r) + '» ha anat a "' + w.dest + '". Comprova quin destí correspon a cada branca.';
       push(null, wrong.length + ' recurs(os) mal classificats.', { f: { error: true } });
     } else push(null, 'Tots els recursos classificats correctament.');

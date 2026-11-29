@@ -29,6 +29,7 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 
 ### Reptes 2 i 3
 - Hivernacle (bucles, editor `slots`) i Centre logístic (condicionals, editor `slots`), amb 3 nivells cadascun.
+- **Repte 3 · Centre logístic**: cada nivell té el seu `code` i els seus `slots` (la configuració efectiva és `{...missió, ...nivell}`); les cintes són les mateixes de sempre. Progressió: nivell 0 = 3 buits (`op`, `d1`, `d2`; solució `and`/hivernacle/reciclatge), nivell 1 = 4 buits (afegeix `d3` per a les eines), nivell 2 = 5 buits (afegeix `op2` a l'`elif`; solució `and`/hivernacle/`and not`/reciclatge/taller). `warehouse.js` llegeix els slots presents i mostra els operadors triats al pas a pas; `d3` per defecte és `taller` si el nivell no el defineix.
 
 ## Convencions importants
 - `withLevels()` etiqueta els casos amb `level`/`levelName` i els aplana a `m.cases`.
@@ -44,15 +45,16 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 - Missatges de commit en català, per exemple: `Simplifica el reactor i afegeix passos i objectius clars`.
 
 ### Estat actual
-- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`), `CLAUDE.md` (`2f8e005`) i robot amb 2 casos (3r i 4t eliminats).
+- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`), `CLAUDE.md` (`2f8e005`), robot amb 2 casos (3r i 4t eliminats) i codi/slots diferents per nivell al Centre logístic.
 - `main` també inclou el merge de `pau`: nivell recomanat al missatge del professor, columnes `level` a missatges/recomanacions/reinicis i `/challenge/<id>?level=N` per obrir el nivell assignat.
 - Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 3r i el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas de la caixa a `(0,0)` o el 4t cas, mira quina branca tens activa abans de canviar res.
 - El codi `OVERHEAT` es manté al backend per compatibilitat, però el reactor simple ja no el pot generar.
 
 ## Comprovacions
 Fitxers de prova temporals (no estan al repo): `C:\Users\Biel\AppData\Local\Temp\opencode\`
-- `test_levels.js`: configuració, simuladors i runner.
+- `test_levels.js`: configuració, simuladors i runner (inclou els 3/4/5 slots del magatzem).
 - `test_reactor_simple.js`: passos, objectiu visible i un programa per als 3 casos del reactor.
+- `test_warehouse_levels.js`: DOM mínim del magatzem; obre cada nivell, omple els buits i executa les 2 cintes.
 - `test_lights_per_case.js`: flux cas per cas de les llums amb un DOM mínim.
 - `test_unlock_label.js`: etiqueta «Bloquejat» en desbloquejar un nivell.
 - `test_classe_alumne.py`: Flask, API, professor i progrés.
@@ -62,6 +64,7 @@ Ordres (des de l'arrel del repo):
 node --check static/js/challenge.js
 node C:\Users\Biel\AppData\Local\Temp\opencode\test_levels.js
 node C:\Users\Biel\AppData\Local\Temp\opencode\test_reactor_simple.js
+node C:\Users\Biel\AppData\Local\Temp\opencode\test_warehouse_levels.js
 node C:\Users\Biel\AppData\Local\Temp\opencode\test_lights_per_case.js
 node C:\Users\Biel\AppData\Local\Temp\opencode\test_unlock_label.js
 & .venv\Scripts\python.exe C:\Users\Biel\AppData\Local\Temp\opencode\test_classe_alumne.py
@@ -70,6 +73,7 @@ node C:\Users\Biel\AppData\Local\Temp\opencode\test_unlock_label.js
 ### Trucs per al DOM mínim dels tests Node
 - El `set textContent` ha de buidar `children` (com fa el navegador); si no, s'acumulen línies falses a `program-area`.
 - `classList` és un `Set` separat de la cadena `className`; comprova estats amb `classList.contains(...)`.
+- El DOM del magatzem necessita `lastChild` i `childNodes` a l'stub (mount/render de `warehouse.js`).
 - Es pot substituir `fetch` per registrar els cossos enviats a `/api/attempts`.
 
 ## Problemes freqüents

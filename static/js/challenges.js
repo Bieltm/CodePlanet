@@ -127,24 +127,25 @@
       title: 'Centre logístic',
       goal: 'Classifica cada recurs de la cinta: aigua neta a l’hivernacle, aigua bruta al reciclatge i eines al taller.',
       building: 'Centre logístic', scene: 'CENTRE LOGÍSTIC', sim: 'warehouse', editor: 'slots',
-      hint: 'Tria l’operador i les dues destinacions. Cada nivell es prova amb cintes diferents.',
-      code: [
-        { parts: ['for recurs in recursos:'] },
-        { indent: 1, parts: ['if recurs.tipus == "aigua" ', { slot: 'op' }, ' recurs.net:'] },
-        { indent: 2, parts: ['enviar(recurs, ', { slot: 'd1' }, ')'] },
-        { indent: 1, parts: ['elif recurs.tipus == "aigua":'] },
-        { indent: 2, parts: ['enviar(recurs, ', { slot: 'd2' }, ')'] },
-        { indent: 1, parts: ['else:'] },
-        { indent: 2, parts: ['enviar(recurs, "taller")'] }
-      ],
-      slots: {
-        op: { label: 'operador', options: [['or', 'or'], ['andnot', 'and not'], ['and', 'and']] },
-        d1: { label: 'destinació', options: [['taller', '"taller"'], ['hivernacle', '"hivernacle"'], ['reciclatge', '"reciclatge"']] },
-        d2: { label: 'destinació', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] }
-      },
+      hint: 'Cada nivell té el seu codi i els seus buits. Tria l’operador i les destinacions; als nivells alts també cal triar l’operador de l’elif i on van les eines.',
       levels: [
         {
           nom: 'Nivell 0',
+          goal: 'Tria un operador i el destí de les dues branques d’aigua. Les eines ja van al taller.',
+          code: [
+            { parts: ['for recurs in recursos:'] },
+            { indent: 1, parts: ['if recurs.tipus == "aigua" ', { slot: 'op' }, ' recurs.net:'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd1' }, ')'] },
+            { indent: 1, parts: ['elif recurs.tipus == "aigua":'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd2' }, ')'] },
+            { indent: 1, parts: ['else:'] },
+            { indent: 2, parts: ['enviar(recurs, "taller")'] }
+          ],
+          slots: {
+            op: { label: 'operador', options: [['or', 'or'], ['andnot', 'and not'], ['and', 'and']] },
+            d1: { label: 'destinació aigua neta', options: [['taller', '"taller"'], ['hivernacle', '"hivernacle"'], ['reciclatge', '"reciclatge"']] },
+            d2: { label: 'destinació aigua bruta', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] }
+          },
           cases: [
             { items: [['Aigua', 'aigua', true], ['Aigua', 'aigua', false], ['Eina', 'eines', true], ['Eina', 'eines', false]] },
             { items: [['Eina', 'eines', true], ['Aigua', 'aigua', false], ['Eina', 'eines', false], ['Aigua', 'aigua', true]] }
@@ -152,6 +153,22 @@
         },
         {
           nom: 'Nivell 1',
+          goal: 'Igual que abans, però ara també has de triar on envia l’última branca les eines.',
+          code: [
+            { parts: ['for recurs in recursos:'] },
+            { indent: 1, parts: ['if recurs.tipus == "aigua" ', { slot: 'op' }, ' recurs.net:'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd1' }, ')'] },
+            { indent: 1, parts: ['elif recurs.tipus == "aigua":'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd2' }, ')'] },
+            { indent: 1, parts: ['else:'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd3' }, ')'] }
+          ],
+          slots: {
+            op: { label: 'operador', options: [['or', 'or'], ['andnot', 'and not'], ['and', 'and']] },
+            d1: { label: 'destinació aigua neta', options: [['taller', '"taller"'], ['hivernacle', '"hivernacle"'], ['reciclatge', '"reciclatge"']] },
+            d2: { label: 'destinació aigua bruta', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] },
+            d3: { label: 'destinació eines', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] }
+          },
           cases: [
             { items: [['Aigua', 'aigua', true], ['Eina', 'eines', false], ['Aigua bruta', 'aigua', false], ['Eina 2', 'eines', true], ['Aigua 2', 'aigua', true]] },
             { items: [['Eina', 'eines', false], ['Aigua', 'aigua', false], ['Aigua 2', 'aigua', true], ['Eina 2', 'eines', false], ['Aigua 3', 'aigua', true], ['Aigua bruta 2', 'aigua', false]] }
@@ -159,6 +176,23 @@
         },
         {
           nom: 'Nivell 2',
+          goal: 'Dos operadors: el primer separa l’aigua neta i el segon ha de deixar passar només l’aigua bruta. Tria també els tres destins.',
+          code: [
+            { parts: ['for recurs in recursos:'] },
+            { indent: 1, parts: ['if recurs.tipus == "aigua" ', { slot: 'op' }, ' recurs.net:'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd1' }, ')'] },
+            { indent: 1, parts: ['elif recurs.tipus == "aigua" ', { slot: 'op2' }, ' recurs.net:'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd2' }, ')'] },
+            { indent: 1, parts: ['else:'] },
+            { indent: 2, parts: ['enviar(recurs, ', { slot: 'd3' }, ')'] }
+          ],
+          slots: {
+            op: { label: 'operador 1', options: [['or', 'or'], ['andnot', 'and not'], ['and', 'and']] },
+            op2: { label: 'operador 2', options: [['and', 'and'], ['or', 'or'], ['andnot', 'and not']] },
+            d1: { label: 'destinació aigua neta', options: [['taller', '"taller"'], ['hivernacle', '"hivernacle"'], ['reciclatge', '"reciclatge"']] },
+            d2: { label: 'destinació aigua bruta', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] },
+            d3: { label: 'destinació eines', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] }
+          },
           cases: [
             { items: [['Aigua neta', 'aigua', true], ['Aigua bruta', 'aigua', false], ['Eina', 'eines', true], ['Eina bruta', 'eines', false], ['Aigua neta 2', 'aigua', true]] },
             { items: [['Eina', 'eines', true], ['Aigua bruta', 'aigua', false], ['Eina 2', 'eines', false], ['Aigua neta', 'aigua', true], ['Aigua bruta 2', 'aigua', false], ['Eina 3', 'eines', true]] }
