@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.querySelector("#alumne").textContent =
             `${me.student.name} · ID ${me.student.student_code}`;
         updateColonyMap(me.completed || [], me.assigned || []);
+        await loadBustia();
     } catch (err) {
         console.error("No s'ha pogut carregar el progrés:", err);
     }
@@ -62,4 +63,69 @@ function updateColonyMap(completed, assigned) {
     document.querySelector("#progres").textContent =
         `${construits} de ${total} edificis construïts${final}`;
     document.querySelector("#barra-progres").value = construits;
+}
+
+async function markRead(messageId) {
+    try {
+        const res = await fetch(`/api/messages/${messageId}/read`, { method: "POST" });
+        return res.ok;
+    } catch (err) {
+        console.error(err);
+        return false;
+    }
+}
+
+async function loadBustia() {
+    const llista = document.querySelector("#bustia-llista");
+    const comptador = document.querySelector("#bustia-comptador");
+    try {
+        const res = await fetch("/api/messages");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const missatges = await res.json();
+        llista.replaceChildren();
+        const noLlegits = missatges.filter((m) => !m.read).length;
+        comptador.textContent = noLlegits ? `(${noLlegits} sense llegir)` : "";
+        if (!missatges.length) {
+            const p = document.createElement("p");
+            p.className = "bustia-buid";
+            p.textContent = "Encara no hi ha missatges del professor.";
+            llista.append(p);
+            return;
+        }
+        for (const m of missatges) {
+            const article = document.createElement("article");
+            article.className = "missatge" + (m.read ? " llegit" : "");
+            const meta = document.createElement("div");
+            meta.className = "meta";
+            meta.textContent = `${m.created_at || ""}${m.mission_title ? ` · ${m.mission_title}` : ""}${m.read ? "" : " · Nou"}`;
+            const cos = document.createElement("p");
+            cos.className = "cos";
+            cos.textContent = m.body;
+            article.append(meta, cos);
+            if (m.mission_id) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = "Anar a l'activitat";
+                btn.addEventListener("click", async () => {
+                    await markRead(m.id);
+                    window.location.assign(`/challenge/${m.mission_id}`);
+                });
+                article.append(btn);
+            }
+            if (!m.read) {
+                const readBtn = document.createElement("button");
+                readBtn.type = "button";
+                readBtn.textContent = "Marca com a llegit";
+                readBtn.addEventListener("click", async () => {
+                    readBtn.disabled = true;
+                    if (await markRead(m.id)) await loadBustia();
+                    else readBtn.disabled = false;
+                });
+                article.append(readBtn);
+            }
+            llista.append(article);
+        }
+    } catch (err) {
+        console.error("No s'ha pogut carregar la bústia:", err);
+    }
 }

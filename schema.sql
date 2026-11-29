@@ -43,6 +43,45 @@ CREATE TABLE IF NOT EXISTS hints (
     FOREIGN KEY (mission_id) REFERENCES missions(id)
 );
 
+CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY,
+    recipient_type TEXT NOT NULL CHECK (recipient_type IN ('student', 'class', 'all')),
+    student_id INTEGER,
+    class_name TEXT,
+    mission_id INTEGER,
+    body TEXT NOT NULL,
+    recipient_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    CHECK (
+        (recipient_type = 'student' AND student_id IS NOT NULL)
+        OR (recipient_type = 'class' AND class_name IS NOT NULL)
+        OR recipient_type = 'all'
+    ),
+    FOREIGN KEY (student_id) REFERENCES students(id),
+    FOREIGN KEY (mission_id) REFERENCES missions(id)
+);
+
+CREATE TABLE IF NOT EXISTS message_reads (
+    message_id INTEGER NOT NULL,
+    student_id INTEGER NOT NULL,
+    read_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (message_id, student_id),
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS mission_resets (
+    id INTEGER PRIMARY KEY,
+    student_id INTEGER NOT NULL,
+    mission_id INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    attempt_id INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES students(id),
+    FOREIGN KEY (mission_id) REFERENCES missions(id),
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE CASCADE
+);
+
 INSERT OR IGNORE INTO missions VALUES
     (1, 'Base central', 'sequences'),
     (2, 'Hivernacle', 'loops'),

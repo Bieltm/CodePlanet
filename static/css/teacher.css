@@ -56,3 +56,21 @@ td.empty { color: #8491a6; text-align: center; }
 .log .hyp { color: #baf8d8; margin-top: 6px; }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; border: 1px solid #8ae6ba; color: #8ae6ba; }
 .log.fallback .tag { border-color: #f4bb80; color: #f4bb80; }
+
+.message-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.message-form label { display: flex; flex-direction: column; gap: 6px; color: #d9cec5; font-size: 0.9rem; }
+.message-form label[hidden] { display: none; }
+.message-form textarea {
+    width: min(100%, 420px);
+    min-height: 84px;
+    resize: vertical;
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid #f4bb80;
+    border-radius: 10px;
+    background: #101522;
+    color: #f8f4ec;
+}
+.message-body-label { flex: 1 1 300px; }
+#messages-table td { white-space: pre-wrap; overflow-wrap: anywhere; }
+#messages-table td:last-child { white-space: nowrap; color: #baf8d8; }

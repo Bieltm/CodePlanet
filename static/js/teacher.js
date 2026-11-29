@@ -1,4 +1,6 @@
 let MISSIONS = {};
+let STUDENTS = [];
+let CLASSES = [];
 const missionName = (id) => MISSIONS[id] || `Missió ${id}`;
 
 const $ = (sel) => document.querySelector(sel);
@@ -25,7 +27,8 @@ function fillTable(selector, rows, columns, emptyText) {
 }
 
 function renderStudents(students) {
-    const body = fillTable("#students-table", students, 5, "Encara no hi ha alumnes.");
+    STUDENTS = students;
+    const body = fillTable("#students-table", students, 6, "Encara no hi ha alumnes.");
     if (!body) return;
     for (const s of students) {
         const tr = document.createElement("tr");
@@ -49,6 +52,54 @@ function renderStudents(students) {
         box.append(select, btn);
         td.append(box);
         tr.append(td);
+
+        const mailTd = document.createElement("td");
+        const mailBtn = document.createElement("button");
+        mailBtn.type = "button";
+        mailBtn.textContent = "Escriure";
+        mailBtn.addEventListener("click", () => selectRecipient(s.id));
+        mailTd.append(mailBtn);
+        tr.append(mailTd);
+        body.append(tr);
+    }
+}
+
+function updateRecipientOptions() {
+    const target = $("#message-target").value;
+    const select = $("#message-recipient");
+    const current = select.value;
+    $("#message-recipient-label").hidden = target === "all";
+    select.replaceChildren();
+    if (target === "student") {
+        for (const s of STUDENTS) {
+            select.append(new Option(`${s.name} (${s.class_name})`, String(s.id)));
+        }
+    } else if (target === "class") {
+        for (const c of CLASSES) select.append(new Option(c, c));
+    }
+    if ([...select.options].some((o) => o.value === current)) select.value = current;
+}
+
+function selectRecipient(studentId) {
+    $("#message-target").value = "student";
+    updateRecipientOptions();
+    $("#message-recipient").value = String(studentId);
+    $("#buzon").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("#message-body").focus();
+}
+
+function renderMessages(rows) {
+    const body = fillTable("#messages-table", rows, 5, "Encara no s'han enviat missatges.");
+    if (!body) return;
+    for (const m of rows) {
+        const tr = document.createElement("tr");
+        tr.append(
+            cell(m.created_at || ""),
+            cell(m.recipient_label || m.recipient_type),
+            cell(m.mission_title || "—"),
+            cell(m.body),
+            cell(`${m.read_count} / ${m.recipient_count}`)
+        );
         body.append(tr);
     }
 }
@@ -129,8 +180,30 @@ async function assign(student, missionId, btn) {
 async function loadMissions() {
     try {
         const res = await fetch("/api/missions");
-        if (res.ok) MISSIONS = Object.fromEntries((await res.json()).map((m) => [m.id, m.title]));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const missions = await res.json();
+        MISSIONS = Object.fromEntries(missions.map((m) => [m.id, m.title]));
+        const select = $("#message-mission");
+        const current = select.value;
+        select.replaceChildren(new Option("Cap (només missatge)", ""));
+        for (const m of missions) select.append(new Option(m.title, String(m.id)));
+        select.value = current;
     } catch (err) { console.error(err); }
+}
+
+async function loadRecipients() {
+    const res = await fetch("/api/teacher/recipients");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    STUDENTS = data.students || [];
+    CLASSES = data.classes || [];
+    updateRecipientOptions();
+}
+
+async function loadSentMessages() {
+    const res = await fetch("/api/teacher/messages");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    renderMessages(await res.json());
 }
 
 async function load() {
@@ -142,7 +215,8 @@ async function load() {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        renderClasses(data.classes || []);
+        CLASSES = data.classes || [];
+        renderClasses(CLASSES);
         renderStudents(data.students || []);
         renderErrors("#errors-table", data.errors || [], "attempts", "Encara no hi ha errors registrats.");
         renderErrors("#ai-errors-table", data.top_ai_errors || [], "queries", "Encara no hi ha consultes a la IA.");
@@ -152,10 +226,48 @@ async function load() {
         status.textContent = "No s'han pogut carregar les dades.";
         console.error(err);
     }
+    try { await loadRecipients(); } catch (err) { console.error(err); }
+    try { await loadSentMessages(); } catch (err) { console.error(err); }
+}
+
+async function sendMessage(ev) {
+    ev.preventDefault();
+    const btn = $("#message-send");
+    const status = $("#message-status");
+    const target = $("#message-target").value;
+    const data = { recipient_type: target, body: $("#message-body").value };
+    if (target === "student") data.student_id = Number($("#message-recipient").value);
+    if (target === "class") data.class_name = $("#message-recipient").value;
+    const missionId = Number($("#message-mission").value);
+    if (missionId) data.mission_id = missionId;
+
+    btn.disabled = true;
+    status.textContent = "Enviant…";
+    try {
+        const res = await fetch("/api/messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+        });
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+        $("#message-body").value = "";
+        status.textContent = "Missatge enviat.";
+        await loadSentMessages();
+    } catch (err) {
+        status.textContent = err.message || "No s'ha pogut enviar el missatge.";
+        console.error(err);
+    } finally {
+        btn.disabled = false;
+    }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
     $("#refresh-button").addEventListener("click", load);
     $("#class-filter").addEventListener("change", load);
+    $("#message-target").addEventListener("change", updateRecipientOptions);
+    $("#message-form").addEventListener("submit", sendMessage);
     loadMissions().then(load);
 });
