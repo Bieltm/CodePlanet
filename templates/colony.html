@@ -50,20 +50,39 @@
             width: min(100%, 1100px);
             margin: 1.5rem 0 0;
             padding: 1.5rem;
+            overflow: hidden;
             background: linear-gradient(180deg, var(--surface), var(--bg-deep));
             border: 1px solid var(--border);
             border-radius: var(--r);
             box-shadow: 0 12px 34px #0006;
         }
-        .mapa::before {
-            content: "";
+
+        /* Dibuix pixelart decoratiu; els botons continuen per sobre */
+        .mapa-art {
             position: absolute;
-            top: 50%;
-            left: 8%;
-            right: 8%;
-            height: 1px;
-            background: var(--border);
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            opacity: .55;
+            pointer-events: none;
         }
+        .mapa-art .art-sky { fill: #0b1722; opacity: .5; }
+        .mapa-art .art-star { fill: var(--muted); opacity: .6; }
+        .mapa-art .art-ground { fill: #132334; }
+        .mapa-art .art-horizon { fill: var(--border); }
+        .mapa-art .art-path-line { fill: none; stroke: var(--border); stroke-width: 2; stroke-dasharray: 8 8; }
+        .mapa-art .art-building { fill: var(--surface-2); }
+        .mapa-art .art-shadow { fill: #0f1d2b; }
+        .mapa-art .art-lit { fill: var(--muted); opacity: .45; transition: fill .25s, opacity .25s; }
+        .mapa:has(#base.construit) .art-base .art-lit,
+        .mapa:has(#hivernacle.construit) .art-greenhouse .art-lit,
+        .mapa:has(#magatzem.construit) .art-warehouse .art-lit {
+            fill: var(--ok);
+            opacity: 1;
+            filter: drop-shadow(0 0 4px #4ade8099);
+        }
+
         .mapa button {
             position: relative;
             z-index: 1;
@@ -231,7 +250,7 @@
 
         @media (max-width: 640px) {
             .mapa { grid-template-columns: 1fr; padding: 1rem; }
-            .mapa::before { display: none; }
+            .mapa-art { opacity: .25; }
         }
     </style>
 </head>
@@ -244,6 +263,53 @@
 <progress id="barra-progres" max="3" value="0" aria-label="Progrés de la colònia"></progress>
 
 <div class="mapa">
+    <svg class="mapa-art" viewBox="0 0 960 140" preserveAspectRatio="xMidYMid meet"
+         shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+        <rect class="art-sky" x="0" y="0" width="960" height="140"/>
+        <g class="art-star">
+            <rect x="90" y="22" width="4" height="4"/>
+            <rect x="250" y="14" width="4" height="4"/>
+            <rect x="410" y="30" width="4" height="4"/>
+            <rect x="600" y="18" width="4" height="4"/>
+            <rect x="780" y="28" width="4" height="4"/>
+            <rect x="890" y="12" width="4" height="4"/>
+        </g>
+        <rect class="art-ground" x="0" y="112" width="960" height="28"/>
+        <rect class="art-horizon" x="0" y="108" width="960" height="4"/>
+        <path class="art-path-line" d="M176 107H784"/>
+
+        <g class="art-base">
+            <rect class="art-shadow" x="100" y="104" width="120" height="8"/>
+            <rect class="art-building" x="104" y="100" width="112" height="8"/>
+            <rect class="art-building" x="120" y="84" width="80" height="16"/>
+            <rect class="art-building" x="132" y="72" width="56" height="12"/>
+            <rect class="art-building" x="144" y="64" width="32" height="8"/>
+            <rect class="art-building" x="158" y="52" width="4" height="12"/>
+            <rect class="art-lit" x="155" y="48" width="10" height="4"/>
+            <rect class="art-lit" x="150" y="88" width="12" height="8"/>
+        </g>
+
+        <g class="art-greenhouse">
+            <rect class="art-shadow" x="424" y="104" width="112" height="8"/>
+            <rect class="art-building" x="428" y="100" width="104" height="8"/>
+            <rect class="art-building" x="440" y="84" width="80" height="16"/>
+            <rect class="art-building" x="448" y="72" width="64" height="12"/>
+            <rect class="art-building" x="456" y="64" width="48" height="8"/>
+            <rect class="art-lit" x="452" y="92" width="8" height="8"/>
+            <rect class="art-lit" x="476" y="92" width="8" height="8"/>
+            <rect class="art-lit" x="500" y="92" width="8" height="8"/>
+        </g>
+
+        <g class="art-warehouse">
+            <rect class="art-shadow" x="744" y="104" width="112" height="8"/>
+            <rect class="art-building" x="748" y="100" width="104" height="8"/>
+            <rect class="art-building" x="760" y="76" width="44" height="24"/>
+            <rect class="art-building" x="808" y="88" width="28" height="12"/>
+            <rect class="art-building" x="814" y="68" width="16" height="20"/>
+            <rect class="art-lit" x="770" y="88" width="12" height="12"/>
+            <rect class="art-lit" x="816" y="80" width="8" height="8"/>
+        </g>
+    </svg>
     <button type="button" id="base">Base</button>
     <button type="button" id="hivernacle" disabled>Hivernacle · Bloquejat</button>
     <button type="button" id="magatzem" disabled>Magatzem · Bloquejat</button>
