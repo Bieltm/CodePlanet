@@ -56,7 +56,7 @@ function updateColonyMap(completed, assigned, assignedLevels = {}) {
                     : `${edifici.nom} · Bloquejat`;
 
         boto.onclick = () => {
-            const nivell = nivells.length ? `?level=${nivells[0]}` : "";
+            const nivell = nivells.length ? `?level=${Math.max(...nivells)}` : "";
             window.location.assign(`/challenge/${edifici.missio}${nivell}`);
         };
     }
