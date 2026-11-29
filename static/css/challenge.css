@@ -28,6 +28,8 @@ body {
 .back-button:hover { color: var(--accent-2); border-color: var(--accent); background: #2dd4bf14; }
 .logo { color: var(--accent-2); font-weight: 800; letter-spacing: .14em; }
 .mission-number { padding: .2rem .8rem; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: .9rem; font-weight: 700; }
+.level-picker { display: flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .9rem; }
+.level-picker select { padding: .25rem .5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-deep); color: var(--text); font: inherit; }
 .mission-intro { display: grid; gap: .5rem; }
 .eyebrow { color: var(--accent-2); font-size: .9rem; font-weight: 600; }
 .mission-intro h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); line-height: 1.1; font-weight: 800; letter-spacing: -.015em; }

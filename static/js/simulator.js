@@ -12,10 +12,12 @@
   };
 
   CP.createRunner = function (o) {
-    const cases = o.mission.cases, total = cases.length, DELAY = 650;
+    // Els casos poden ser una funció perquè el nivell actiu pot canviar entre execucions.
+    const getCases = () => (typeof o.cases === 'function' ? o.cases() : o.cases || o.mission.cases), DELAY = 650;
     let ci = -1, fi = 0, cur = null, timer = null, finished = false, running = false;
 
     function show() {
+      const total = getCases().length;
       o.onFrame(cur.frames[fi], ci, total);
       if (fi === cur.frames.length - 1 && (!cur.ok || ci === total - 1)) {
         finished = true; running = false; clearTimeout(timer);
@@ -24,8 +26,9 @@
     }
     function startCase(i) {
       ci = i; fi = 0;
-      cur = o.sim.simulate(o.getSelection(), cases[i], o.mission);
-      o.onCaseStart(i, total, cases[i]);
+      const cases = getCases(), c = cases[i];
+      cur = o.sim.simulate(o.getSelection(), c, o.mission);
+      o.onCaseStart(i, cases.length, c);
       show();
     }
     function advance() {

@@ -1,10 +1,20 @@
-/* Configuració dels reptes (IDs 1–3). Dades només; la lògica és als simuladors. */
+/* Configuració dels reptes (IDs 1–3, nivells interns 0–2). Dades només; la lògica és als simuladors. */
 (function (g) {
   const CP = g.CP = g.CP || {};
   CP.simulators = CP.simulators || {};
 
+  // Els nivells són interns: no canviem els IDs de missió (1–3) de la base de dades.
+  // Els casos es conserven en una llista plana per als simuladors i el runner existents.
+  const withLevels = (m) => {
+    m.levels.forEach((level, index) => {
+      level.cases.forEach(c => { c.level = index; c.levelName = level.nom; });
+    });
+    m.cases = m.levels.flatMap(level => level.cases);
+    return m;
+  };
+
   CP.missions = {
-    1: {
+    1: withLevels({
       id: 1, number: '01', concept: 'PROGRAMACIÓ · SEQÜÈNCIES',
       title: 'Base central',
       goal: 'Porta la caixa fins a la base i construeix l’edifici. El robot executa les instruccions en ordre.',
@@ -12,17 +22,36 @@
       hint: 'Afegeix instruccions, canvia’n l’ordre amb ↑ ↓ o elimina-les amb ✕. Clica una línia per veure’n la previsió.',
       grid: { w: 4, h: 3 },
       palette: ['dreta', 'esquerra', 'amunt', 'avall', 'recollir', 'construir'],
-      cases: [
-        { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 0 } },
-        { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 1 }, base: { x: 3, y: 0 } }
+      levels: [
+        {
+          nom: 'Nivell 0',
+          cases: [
+            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 0 } },
+            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 1 }, base: { x: 3, y: 0 } }
+          ]
+        },
+        {
+          nom: 'Nivell 1',
+          cases: [
+            { robot: { x: 0, y: 2 }, box: { x: 1, y: 2 }, obstacle: { x: 2, y: 2 }, base: { x: 3, y: 0 } },
+            { robot: { x: 0, y: 0 }, box: { x: 0, y: 1 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } }
+          ]
+        },
+        {
+          nom: 'Nivell 2',
+          cases: [
+            { robot: { x: 0, y: 2 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 1 }, base: { x: 3, y: 2 } },
+            { robot: { x: 3, y: 0 }, box: { x: 0, y: 0 }, obstacle: { x: 1, y: 2 }, base: { x: 0, y: 2 } }
+          ]
+        }
       ]
-    },
-    2: {
+    }),
+    2: withLevels({
       id: 2, number: '02', concept: 'PROGRAMACIÓ · BUCLES',
       title: 'Automatitza l’hivernacle',
       goal: 'Configura el robot perquè regui totes les plantes de la colònia sense haver de repetir manualment cada instrucció.',
       building: 'Hivernacle', scene: 'HIVERNACLE', sim: 'greenhouse', editor: 'slots',
-      hint: 'Tria una opció a cada forat. El programa es prova amb 3, 5 i 7 plantes.',
+      hint: 'Tria una opció a cada forat. Cada nivell es prova amb quantitats de plantes diferents.',
       code: [
         { parts: ['i = ', { slot: 'init' }] },
         { parts: ['while ', { slot: 'cond' }, ':'] },
@@ -34,14 +63,18 @@
         cond:   { label: 'condició', options: [['le', 'i <= len(plantes)'], ['ltm1', 'i < len(plantes)-1'], ['lt', 'i < len(plantes)']] },
         update: { label: 'actualització', options: [['p2', 'i += 2'], ['p1', 'i += 1'], ['p0', 'i += 0']] }
       },
-      cases: [{ n: 3 }, { n: 5 }, { n: 7 }]
-    },
-    3: {
+      levels: [
+        { nom: 'Nivell 0', cases: [{ n: 3 }, { n: 5 }, { n: 7 }] },
+        { nom: 'Nivell 1', cases: [{ n: 4 }, { n: 6 }, { n: 9 }] },
+        { nom: 'Nivell 2', cases: [{ n: 1 }, { n: 8 }, { n: 10 }] }
+      ]
+    }),
+    3: withLevels({
       id: 3, number: '03', concept: 'PROGRAMACIÓ · CONDICIONALS',
       title: 'Centre logístic',
       goal: 'Classifica cada recurs de la cinta: aigua neta a l’hivernacle, aigua bruta al reciclatge i eines al taller.',
       building: 'Centre logístic', scene: 'CENTRE LOGÍSTIC', sim: 'warehouse', editor: 'slots',
-      hint: 'Tria l’operador i les dues destinacions. El programa es prova amb dues cintes diferents.',
+      hint: 'Tria l’operador i les dues destinacions. Cada nivell es prova amb cintes diferents.',
       code: [
         { parts: ['for recurs in recursos:'] },
         { indent: 1, parts: ['if recurs.tipus == "aigua" ', { slot: 'op' }, ' recurs.net:'] },
@@ -56,10 +89,29 @@
         d1: { label: 'destinació', options: [['taller', '"taller"'], ['hivernacle', '"hivernacle"'], ['reciclatge', '"reciclatge"']] },
         d2: { label: 'destinació', options: [['hivernacle', '"hivernacle"'], ['taller', '"taller"'], ['reciclatge', '"reciclatge"']] }
       },
-      cases: [
-        { items: [['Aigua', 'aigua', true], ['Aigua', 'aigua', false], ['Eina', 'eines', true], ['Eina', 'eines', false]] },
-        { items: [['Eina', 'eines', true], ['Aigua', 'aigua', false], ['Eina', 'eines', false], ['Aigua', 'aigua', true]] }
+      levels: [
+        {
+          nom: 'Nivell 0',
+          cases: [
+            { items: [['Aigua', 'aigua', true], ['Aigua', 'aigua', false], ['Eina', 'eines', true], ['Eina', 'eines', false]] },
+            { items: [['Eina', 'eines', true], ['Aigua', 'aigua', false], ['Eina', 'eines', false], ['Aigua', 'aigua', true]] }
+          ]
+        },
+        {
+          nom: 'Nivell 1',
+          cases: [
+            { items: [['Aigua', 'aigua', true], ['Eina', 'eines', false], ['Aigua bruta', 'aigua', false], ['Eina 2', 'eines', true], ['Aigua 2', 'aigua', true]] },
+            { items: [['Eina', 'eines', false], ['Aigua', 'aigua', false], ['Aigua 2', 'aigua', true], ['Eina 2', 'eines', false], ['Aigua 3', 'aigua', true], ['Aigua bruta 2', 'aigua', false]] }
+          ]
+        },
+        {
+          nom: 'Nivell 2',
+          cases: [
+            { items: [['Aigua neta', 'aigua', true], ['Aigua bruta', 'aigua', false], ['Eina', 'eines', true], ['Eina bruta', 'eines', false], ['Aigua neta 2', 'aigua', true]] },
+            { items: [['Eina', 'eines', true], ['Aigua bruta', 'aigua', false], ['Eina 2', 'eines', false], ['Aigua neta', 'aigua', true], ['Aigua bruta 2', 'aigua', false], ['Eina 3', 'eines', true]] }
+          ]
+        }
       ]
-    }
+    })
   };
 })(window);
