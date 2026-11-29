@@ -103,9 +103,15 @@ def challenge(mission_id):
     student = current_student()
     if not student:
         return redirect("/")
-    passed = progress_for(student["id"])["completed_levels"].get(mission_id, [])
+    progress = progress_for(student["id"])
+    passed = progress["completed_levels"].get(mission_id, [])
+    assigned = progress["assigned_levels"].get(mission_id, [])
+    requested = request.args.get("level", type=int)
+    if requested not in assigned:
+        requested = None
     return render_template("challenge.html", mission_id=mission_id, student_id=student["id"],
-                           completed_levels=passed)
+                           completed_levels=passed, assigned_levels=assigned,
+                           requested_level=requested)
 
 
 @app.get("/teacher")
@@ -351,20 +357,41 @@ def valid_ids(s, m):
     return type(s) is int and type(m) is int
 
 
+def reset_filter(alias="a"):
+    """Condició SQL: intent posterior al reinici que afecta el seu nivell.
+
+    Els reinicis antics (level IS NULL) afectaven tota la missió; els nous
+    només afecten el nivell indicat al missatge.
+    """
+    return f"""{alias}.id > COALESCE((
+        SELECT r.attempt_id FROM mission_resets r
+        WHERE r.student_id={alias}.student_id AND r.mission_id={alias}.mission_id
+          AND (r.level IS NULL OR r.level={alias}.level)
+        ORDER BY r.id DESC LIMIT 1
+    ), 0)"""
+
+
 def completed_missions(student_id):
     """Missió superada després del seu últim reinici (si n'hi ha)."""
     rows = get_db().execute(
-        """SELECT a.mission_id FROM attempts a
-           WHERE a.student_id=? AND a.success=1 AND a.level=?
-             AND a.id > COALESCE((
-                 SELECT r.attempt_id FROM mission_resets r
-                 WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
-                 ORDER BY r.id DESC LIMIT 1
-             ), 0)
-           ORDER BY a.mission_id""",
+        f"""SELECT a.mission_id FROM attempts a
+            WHERE a.student_id=? AND a.success=1 AND a.level=?
+              AND {reset_filter('a')}
+            ORDER BY a.mission_id""",
         (student_id, FINAL_LEVEL),
     )
     return [r[0] for r in rows]
+
+
+def level_completed(student_id, mission_id, level):
+    """Cert si aquest nivell concret està superat després del darrer reinici."""
+    return get_db().execute(
+        f"""SELECT 1 FROM attempts a
+            WHERE a.student_id=? AND a.mission_id=? AND a.success=1 AND a.level=?
+              AND {reset_filter('a')}
+            LIMIT 1""",
+        (student_id, mission_id, level),
+    ).fetchone() is not None
 
 
 def message_recipients(d, scope):
@@ -450,34 +477,40 @@ def attempt():
            VALUES (?, ?, ?, ?, ?)""",
         (s, m, int(ok), level, err),
     )
-    if ok:  # la recomanació / reforç ja s'ha complert
-        db.execute("DELETE FROM assignments WHERE student_id=? AND mission_id=?", (s, m))
+    if ok:  # la recomanació / reforç d'aquest nivell ja s'ha complert
+        db.execute(
+            "DELETE FROM assignments WHERE student_id=? AND mission_id=? AND level=?",
+            (s, m, level),
+        )
     db.commit()
     return jsonify(attempt_id=cur.lastrowid), 201
 
 
 def progress_for(student_id):
     db = get_db()
-    assigned = db.execute(
-        """SELECT mission_id FROM assignments
-           WHERE student_id=? ORDER BY mission_id""",
+    assigned_rows = db.execute(
+        """SELECT mission_id, level FROM assignments
+           WHERE student_id=? ORDER BY mission_id, level""",
         (student_id,),
-    )
-    levels = get_db().execute(
-        """SELECT a.mission_id, a.level FROM attempts a
-           WHERE a.student_id=? AND a.success=1
-             AND a.id > COALESCE((
-                 SELECT r.attempt_id FROM mission_resets r
-                 WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
-                 ORDER BY r.id DESC LIMIT 1), 0)
-           GROUP BY a.mission_id, a.level ORDER BY a.mission_id, a.level""",
+    ).fetchall()
+    levels = db.execute(
+        f"""SELECT a.mission_id, a.level FROM attempts a
+            WHERE a.student_id=? AND a.success=1 AND {reset_filter('a')}
+            GROUP BY a.mission_id, a.level ORDER BY a.mission_id, a.level""",
         (student_id,),
     )
     passed = {}
     for r in levels:
         passed.setdefault(r["mission_id"], []).append(r["level"])
-    return dict(completed=completed_missions(student_id), assigned=[r[0] for r in assigned],
-                completed_levels=passed)
+    assigned_levels = {}
+    for r in assigned_rows:
+        assigned_levels.setdefault(r["mission_id"], []).append(r["level"])
+    return dict(
+        completed=completed_missions(student_id),
+        assigned=list(dict.fromkeys(r["mission_id"] for r in assigned_rows)),
+        assigned_levels=assigned_levels,
+        completed_levels=passed,
+    )
 
 
 @app.get("/api/progress/<int:student_id>")
@@ -501,7 +534,10 @@ def assign():
     row = db.execute("SELECT class_name_norm FROM students WHERE id=?", (s,)).fetchone()
     if row["class_name_norm"] not in scope:
         return error("Aquest alumne no és de les teves classes", 403)
-    db.execute("INSERT OR IGNORE INTO assignments VALUES (?, ?)", (s, m))
+    db.execute(
+        "INSERT OR IGNORE INTO assignments (student_id, mission_id, level) VALUES (?, ?, 0)",
+        (s, m),
+    )
     db.commit()
     return jsonify(assigned=True), 201
 
@@ -517,9 +553,13 @@ def send_message():
         return error(f"El missatge és obligatori (màxim {MESSAGE_MAX} caràcters)")
     body = body.strip()
     mission_id = d.get("mission_id")
+    level = None
     if mission_id is not None:
         if type(mission_id) is not int or not exists("missions", mission_id):
             return error("Activitat inexistent", 404)
+        level = d.get("level", 0)
+        if type(level) is not int or not 0 <= level <= FINAL_LEVEL:
+            return error("Nivell invàlid")
     recipients, recipient_value, fail = message_recipients(d, scope)
     if fail:
         return fail
@@ -527,27 +567,32 @@ def send_message():
     db = get_db()
     cur = db.execute(
         """INSERT INTO messages (recipient_type, student_id, class_name,
-           mission_id, body, recipient_count, teacher_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+           mission_id, level, body, recipient_count, teacher_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
         (kind,
          recipient_value if kind == "student" else None,
          recipient_value if kind == "class" else None,
-         mission_id, body, len(recipients), teacher["id"]),
+         mission_id, level, body, len(recipients), teacher["id"]),
     )
     mid = cur.lastrowid
     if mission_id is not None:
         for sid in recipients:
-            db.execute("INSERT OR IGNORE INTO assignments VALUES (?, ?)", (sid, mission_id))
-            last = db.execute(
-                """SELECT COALESCE(MAX(id), 0) AS last_id FROM attempts
-                   WHERE student_id=? AND mission_id=?""",
-                (sid, mission_id),
-            ).fetchone()["last_id"]
-            if mission_id in completed_missions(sid):
+            db.execute(
+                """INSERT OR IGNORE INTO assignments (student_id, mission_id, level)
+                   VALUES (?, ?, ?)""",
+                (sid, mission_id, level),
+            )
+            if level_completed(sid, mission_id, level):
+                last = db.execute(
+                    """SELECT COALESCE(MAX(id), 0) AS last_id FROM attempts
+                       WHERE student_id=? AND mission_id=? AND level=?""",
+                    (sid, mission_id, level),
+                ).fetchone()["last_id"]
                 db.execute(
-                    """INSERT INTO mission_resets (student_id, mission_id, message_id, attempt_id)
-                       VALUES (?, ?, ?, ?)""",
-                    (sid, mission_id, mid, last),
+                    """INSERT INTO mission_resets
+                       (student_id, mission_id, message_id, attempt_id, level)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (sid, mission_id, mid, last, level),
                 )
     db.commit()
     return jsonify(message_id=mid, recipients=len(recipients)), 201
@@ -559,7 +604,7 @@ def student_messages():
     if not student:
         return error("Cal iniciar sessió", 401)
     rows = get_db().execute(
-        """SELECT m.id, m.body, m.created_at, m.mission_id,
+        """SELECT m.id, m.body, m.created_at, m.mission_id, m.level,
                   m.recipient_type, m.student_id, m.class_name, m.teacher_id,
                   mi.title AS mission_title, r.read_at
            FROM messages m
@@ -572,6 +617,7 @@ def student_messages():
     return jsonify([
         dict(id=r["id"], body=r["body"], created_at=r["created_at"],
              mission_id=r["mission_id"], mission_title=r["mission_title"],
+              level=r["level"],
              read=r["read_at"] is not None)
         for r in rows if addressed_to(r, student, allowed)
     ])
@@ -606,7 +652,7 @@ def sent_messages():
         return fail
     rows = get_db().execute(
         """SELECT m.id, m.body, m.created_at, m.recipient_type, m.student_id,
-                  m.class_name, s.name AS student_name, m.mission_id,
+                  m.class_name, s.name AS student_name, m.mission_id, m.level,
                   mi.title AS mission_title, m.recipient_count,
                   COUNT(r.student_id) AS read_count
            FROM messages m
@@ -682,10 +728,7 @@ def stats():
 
     students = db.execute(
         f"""SELECT s.id, s.name, s.student_code, s.class_name,
-           COUNT(DISTINCT CASE WHEN a.success=1 AND a.level=2 AND a.id > COALESCE((
-               SELECT r.attempt_id FROM mission_resets r
-               WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
-               ORDER BY r.id DESC LIMIT 1), 0)
+           COUNT(DISTINCT CASE WHEN a.success=1 AND a.level=2 AND {reset_filter('a')}
                THEN a.mission_id END) AS completed,
            COUNT(CASE WHEN a.success=0 THEN 1 END) AS failed_attempts
            FROM students s LEFT JOIN attempts a ON a.student_id=s.id
