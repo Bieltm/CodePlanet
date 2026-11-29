@@ -1,81 +1,97 @@
-/* CodePlanet · teacher.css — panell docent. Paleta i fons: theme.css */
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 80% 90%, #743d32, transparent 65%), #101522;
+    color: #f8f4ec;
+    font: 1rem system-ui, sans-serif;
+}
+
 .teacher-page { width: min(100%, 1100px); margin: 0 auto; padding: clamp(16px, 4vw, 48px); }
 
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 8px; }
-.topbar h1 { margin: 0; flex: 1; color: var(--accent-2); font-size: clamp(1.6rem, 4vw, 2.6rem); letter-spacing: -.04em; }
-.back-link { color: var(--accent-2); text-decoration: none; }
+.topbar h1 { margin: 0; flex: 1; font-size: clamp(1.6rem, 4vw, 2.6rem); letter-spacing: -0.04em; }
+.back-link { color: #8ae6ba; text-decoration: none; }
 .toolbar { display: flex; align-items: center; gap: 12px; }
-.toolbar label { color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.toolbar label { color: #d9cec5; display: flex; gap: 8px; align-items: center; }
 
-select, button, textarea {
+select, button {
     font: inherit;
+    border-radius: 10px;
+    border: 1px solid #f4bb80;
+    background: #442c24;
+    color: #ffe1b4;
     padding: 8px 14px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    color: var(--text);
 }
-button { border-color: var(--accent); background: var(--accent); color: var(--ink); font-weight: 700; cursor: pointer; }
-button:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
-button:disabled { border: 1px dashed var(--border); background: var(--bg-deep); color: var(--muted); cursor: default; }
+button { font-weight: 700; cursor: pointer; }
+button:enabled:hover { background: #654033; }
+button:disabled { border: 1px dashed #8491a6; background: #212b3b; color: #ced7e5; cursor: default; }
 
-.status { min-height: 1.4em; color: var(--warn); }
+.status { min-height: 1.4em; color: #f4bb80; }
 
 .panel {
     margin: 20px 0;
     padding: 20px;
-    background: linear-gradient(180deg, var(--surface), var(--bg-deep));
-    border: 1px solid var(--border);
-    border-radius: var(--r);
-    box-shadow: 0 12px 34px #0005;
+    border: 1px solid #2e3a52;
+    border-radius: 16px;
+    background: #161d2e;
 }
-.panel h2 { margin: 0 0 12px; color: var(--accent-2); }
-.panel h3 { margin: 20px 0 8px; color: var(--warn); font-size: 1rem; }
+.panel h2 { margin: 0 0 12px; color: #8ae6ba; }
+.panel h3 { margin: 20px 0 8px; color: #f4bb80; font-size: 1rem; }
 
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
-td.empty { color: var(--muted); text-align: center; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #2e3a52; }
+th { color: #d9cec5; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+td.empty { color: #8491a6; text-align: center; }
 
 .assign { display: flex; gap: 8px; }
 .assign select, .assign button { padding: 6px 10px; }
 
-.log { padding: 12px 14px; margin-bottom: 10px; border-left: 3px solid var(--accent); background: var(--bg-deep); border-radius: var(--r-sm); }
-.log.fallback { border-left-color: var(--warn); }
-.log .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 6px; }
-.log .question { color: var(--text); }
-.log .hyp { color: var(--accent-2); margin-top: 6px; }
-.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent-2); }
-.log.fallback .tag { border-color: var(--warn); color: var(--warn); }
+.log { padding: 12px 14px; margin-bottom: 10px; border-left: 3px solid #8ae6ba; background: #101522; border-radius: 8px; }
+.log.fallback { border-left-color: #f4bb80; }
+.log .meta { color: #d9cec5; font-size: 0.85rem; margin-bottom: 6px; }
+.log .question { color: #f8f4ec; }
+.log .hyp { color: #baf8d8; margin-top: 6px; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; border: 1px solid #8ae6ba; color: #8ae6ba; }
+.log.fallback .tag { border-color: #f4bb80; color: #f4bb80; }
 
 .message-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-.message-form label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 0.9rem; }
+.message-form label { display: flex; flex-direction: column; gap: 6px; color: #d9cec5; font-size: 0.9rem; }
 .message-form label[hidden] { display: none; }
 .message-form textarea {
     width: min(100%, 420px);
     min-height: 84px;
     resize: vertical;
+    font: inherit;
     padding: 8px 10px;
-    background: var(--bg-deep);
+    border: 1px solid #f4bb80;
+    border-radius: 10px;
+    background: #101522;
+    color: #f8f4ec;
 }
 .message-body-label { flex: 1 1 300px; }
 #messages-table td { white-space: pre-wrap; overflow-wrap: anywhere; }
-#messages-table td:last-child { white-space: nowrap; color: var(--accent-2); }
+#messages-table td:last-child { white-space: nowrap; color: #baf8d8; }
 
-.who { color: var(--accent-2); font-weight: 700; }
-.tool-link { color: var(--accent-2); text-decoration: none; font-weight: 700; }
+.who { color: #baf8d8; font-weight: 700; }
+.tool-link { color: #8ae6ba; text-decoration: none; font-weight: 700; }
 .tool-link:hover { text-decoration: underline; }
-.no-classes { color: var(--warn); }
-.hint { color: var(--muted); font-size: .9rem; }
+.no-classes { color: #ffd08e; }
+.hint { color: #8491a6; font-size: .9rem; }
 .classes-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.classes-form label { color: var(--muted); }
+.classes-form label { color: #d9cec5; }
 .classes-form textarea {
     width: min(100%, 460px);
     min-height: 180px;
     resize: vertical;
+    font: inherit;
     padding: 10px 12px;
-    background: var(--bg-deep);
+    border: 1px solid #f4bb80;
+    border-radius: 10px;
+    background: #101522;
+    color: #f8f4ec;
 }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -83,6 +99,6 @@ td.empty { color: var(--muted); text-align: center; }
     border: 1px solid #449c7c;
     border-radius: 999px;
     background: #173d34;
-    color: var(--accent-2);
+    color: #baf8d8;
     font-size: .9rem;
 }
