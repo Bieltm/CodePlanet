@@ -71,14 +71,22 @@ function updateRecipientOptions() {
     const current = select.value;
     $("#message-recipient-label").hidden = target === "all";
     select.replaceChildren();
-    if (target === "student") {
-        for (const s of STUDENTS) {
-            select.append(new Option(`${s.name} (ID ${s.student_code || "—"}, ${s.class_name})`, String(s.id)));
-        }
-    } else if (target === "class") {
-        for (const c of CLASSES) select.append(new Option(c, c));
+
+    const options = target === "student"
+        ? STUDENTS.map((s) => [`${s.name} (ID ${s.student_code || "—"}, ${s.class_name})`, String(s.id)])
+        : target === "class" ? CLASSES.map((c) => [c, c]) : [];
+
+    if (options.length) {
+        for (const [label, value] of options) select.append(new Option(label, value));
+        if (options.some(([, value]) => value === current)) select.value = current;
+    } else {
+        const emptyText = target === "all" ? "Tots els meus alumnes"
+            : target === "student" ? "Cap alumne a les teves classes" : "Cap classe configurada";
+        const placeholder = new Option(emptyText, "");
+        placeholder.disabled = true;
+        select.append(placeholder);
     }
-    if ([...select.options].some((o) => o.value === current)) select.value = current;
+    select.disabled = !options.length;
 }
 
 function selectRecipient(studentId) {
@@ -217,6 +225,7 @@ async function load() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         CLASSES = data.classes || [];
+        $("#no-classes").hidden = CLASSES.length > 0;
         renderClasses(CLASSES);
         renderStudents(data.students || []);
         renderErrors("#errors-table", data.errors || [], "attempts", "Encara no hi ha errors registrats.");
@@ -268,6 +277,10 @@ async function sendMessage(ev) {
 document.addEventListener("DOMContentLoaded", () => {
     $("#refresh-button").addEventListener("click", load);
     $("#class-filter").addEventListener("change", load);
+    $("#teacher-logout").addEventListener("click", async () => {
+        await fetch("/api/logout", { method: "POST" });
+        window.location.assign("/");
+    });
     $("#message-target").addEventListener("change", updateRecipientOptions);
     $("#message-form").addEventListener("submit", sendMessage);
     loadMissions().then(load);

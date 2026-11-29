@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodePlanet - Les meves classes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/teacher.css') }}">
+</head>
+<body>
+<main class="teacher-page">
+    <header class="topbar">
+        <a href="/teacher" class="back-link">← Panell docent</a>
+        <h1>Les meves classes</h1>
+        <span class="who">{{ teacher.name }}</span>
+    </header>
+
+    <section class="panel">
+        <h2>Classes que portes</h2>
+        <p>Escriu una classe per línia. El nom ha de coincidir amb el que posen els alumnes; les majúscules i els espais no importen.</p>
+        <form id="classes-form" class="classes-form">
+            <label for="classes">Les meves classes</label>
+            <textarea id="classes" rows="8" maxlength="1200" placeholder="1r A&#10;2n B">{{ my_classes | join("\n") }}</textarea>
+            <p id="classes-status" class="status" aria-live="polite"></p>
+            <button type="submit" id="classes-save">Desar classes</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Classes existents a la colònia</h2>
+        <p>Referència: són les classes que ja han posat els alumnes.</p>
+        <div class="chips">
+            {% for c in existing_classes %}
+            <span class="chip">{{ c }}</span>
+            {% else %}
+            <span class="empty">Encara no hi ha cap alumne registrat.</span>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+<script>
+    document.querySelector("#classes-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const status = document.querySelector("#classes-status");
+        const button = document.querySelector("#classes-save");
+        const classes = document.querySelector("#classes").value
+            .split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        status.textContent = "Desant…";
+        button.disabled = true;
+        try {
+            const res = await fetch("/api/teacher/classes", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ classes }),
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+            status.textContent = "Classes desades.";
+            window.location.assign("/teacher");
+        } catch (err) {
+            status.textContent = err.message || "No s'han pogut desar les classes.";
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

@@ -17,17 +17,63 @@ def normalitzar_nom(nom):
     return " ".join(nom.split()).casefold()
 
 
+def normalitzar_classe(nom):
+    """Comparació de classes: ignora espais i majúscules (1rA = 1r A = 1R  A)."""
+    return "".join(nom.split()).casefold()
+
+
+CANONICAL_A = "1rA"
+MIGRATION_A_KEY = "class_a_to_1ra"
+
+
 def init_db():
     db = get_db()
     db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
-    # Migració no destructiva de bases de dades anteriors (sense student_code / name_norm).
+    # Columnes noves sense modificar les dades existents.
     cols = {r["name"] for r in db.execute("PRAGMA table_info(students)")}
-    for col in ("student_code", "name_norm"):  # noms constants
+    for col in ("student_code", "name_norm", "class_name_norm"):  # noms constants
         if col not in cols:
             db.execute(f"ALTER TABLE students ADD COLUMN {col} TEXT")
     for r in db.execute("SELECT id, name FROM students WHERE name_norm IS NULL").fetchall():
-        db.execute("UPDATE students SET name_norm=? WHERE id=?", (normalitzar_nom(r["name"]), r["id"]))
+        db.execute("UPDATE students SET name_norm=? WHERE id=?", (normalitzar_nom(r["name"] or ""), r["id"]))
+    # Recalculeu la norma de classe amb la nova regla (espais i case ignorats).
+    for r in db.execute("SELECT id, class_name FROM students").fetchall():
+        db.execute("UPDATE students SET class_name_norm=? WHERE id=?",
+                   (normalitzar_classe(r["class_name"] or ""), r["id"]))
+    for tc in db.execute(
+        "SELECT rowid AS rid, teacher_id, class_name, class_name_norm FROM teacher_classes"
+    ).fetchall():
+        want = normalitzar_classe(tc["class_name"] or "")
+        if tc["class_name_norm"] != want:
+            db.execute(
+                "DELETE FROM teacher_classes WHERE teacher_id=? AND class_name_norm=? AND rowid<>?",
+                (tc["teacher_id"], want, tc["rid"]),
+            )
+            db.execute("UPDATE teacher_classes SET class_name_norm=? WHERE rowid=?", (want, tc["rid"]))
+    msg_cols = {r["name"] for r in db.execute("PRAGMA table_info(messages)")}
+    if "teacher_id" not in msg_cols:
+        db.execute("ALTER TABLE messages ADD COLUMN teacher_id INTEGER")
+
+    # Migració puntual sol·licitada: A/a passa a 1rA només una vegada.
+    if db.execute("SELECT 1 FROM app_meta WHERE key=?", (MIGRATION_A_KEY,)).fetchone() is None:
+        target_norm = normalitzar_classe(CANONICAL_A)
+        old_norm = normalitzar_classe("A")
+        db.execute("UPDATE students SET class_name=?, class_name_norm=? WHERE class_name_norm=?",
+                   (CANONICAL_A, target_norm, old_norm))
+        for tc in db.execute(
+            "SELECT rowid AS rid, teacher_id FROM teacher_classes WHERE class_name_norm=?", (old_norm,)
+        ).fetchall():
+            db.execute(
+                "DELETE FROM teacher_classes WHERE teacher_id=? AND class_name_norm=? AND rowid<>?",
+                (tc["teacher_id"], target_norm, tc["rid"]),
+            )
+            db.execute(
+                "UPDATE teacher_classes SET class_name=?, class_name_norm=? WHERE rowid=?",
+                (CANONICAL_A, target_norm, tc["rid"]),
+            )
+        db.execute("INSERT INTO app_meta (key, value) VALUES (?, '1')", (MIGRATION_A_KEY,))
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_students_code ON students(student_code)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_students_class_norm ON students(class_name_norm)")
     db.commit()
 
 

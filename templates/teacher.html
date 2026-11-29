@@ -12,11 +12,14 @@
     <header class="topbar">
         <a href="/" class="back-link">← Inici</a>
         <h1>Panell docent</h1>
+        <span class="who">{{ teacher.name }}</span>
         <div class="toolbar">
+            <a class="tool-link" href="/teacher/classes">Les meves classes</a>
             <label>Classe
                 <select id="class-filter"><option value="">Totes</option></select>
             </label>
             <button id="refresh-button" type="button">Actualitzar</button>
+            <button id="teacher-logout" type="button">Tanca la sessió</button>
         </div>
     </header>
 
@@ -24,11 +27,13 @@
 
     <section class="panel">
         <h2>Alumnes</h2>
+        <p id="no-classes" class="no-classes" hidden>Encara no has configurat cap classe. <a href="/teacher/classes">Configura les teves classes</a> per veure els teus alumnes.</p>
         <div class="table-wrap">
             <table id="students-table">
                 <thead><tr>
                     <th>Nom</th><th>ID</th><th>Classe</th><th>Missions completades</th>
                     <th>Intents fallits</th><th>Assignar reforç</th><th>Bústia</th>
+                </tr></thead>
                 <tbody></tbody>
             </table>
         </div>
@@ -41,7 +46,7 @@
                 <select id="message-target">
                     <option value="student">Alumne</option>
                     <option value="class">Classe</option>
-                    <option value="all">Tots els alumnes</option>
+                    <option value="all">Tots els meus alumnes</option>
                 </select>
             </label>
             <label id="message-recipient-label">Tria

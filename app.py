@@ -10,7 +10,8 @@ from dotenv import load_dotenv
 load_dotenv(encoding="utf-8-sig")  # ha d'anar abans d'usar AI_API_KEY i SECRET_KEY
 
 from flask import Flask, render_template, request, jsonify, session, redirect
-from database import get_db, init_db, close_db, normalitzar_nom
+from database import (get_db, init_db, close_db, normalitzar_nom, normalitzar_classe,
+                      CANONICAL_A)
 from ai import generate_hint
 
 def secret_key():
@@ -50,11 +51,41 @@ def current_student():
     return row
 
 
+def current_teacher():
+    tid = session.get("teacher_id")
+    if tid is None:
+        return None
+    row = get_db().execute("SELECT id, name FROM teachers WHERE id=?", (tid,)).fetchone()
+    if row is None:
+        session.clear()
+    return row
+
+
+def teacher_scope():
+    """Classes (normalitzades) que porta el professor de la sessió."""
+    teacher = current_teacher()
+    if teacher is None:
+        return None
+    rows = get_db().execute(
+        "SELECT class_name_norm FROM teacher_classes WHERE teacher_id=? ORDER BY class_name_norm",
+        (teacher["id"],),
+    ).fetchall()
+    return [r["class_name_norm"] for r in rows]
+
+
+def require_teacher():
+    """(professor, àmbit, resposta d'error) per a les APIs docents."""
+    teacher = current_teacher()
+    if teacher is None:
+        return None, None, error("Cal iniciar sessió com a professor", 401)
+    return teacher, teacher_scope(), None
+
+
 @app.get("/")
 def index():
     if current_student():
         return redirect("/colony")
-    return render_template("index.html")
+    return render_template("index.html", teacher_logged=bool(current_teacher()))
 
 
 @app.get("/colony")
@@ -74,7 +105,37 @@ def challenge(mission_id):
 
 @app.get("/teacher")
 def teacher():
-    return render_template("teacher.html")
+    if not current_teacher():
+        return redirect("/")
+    return render_template("teacher.html", teacher=current_teacher())
+
+
+@app.get("/teacher/classes")
+def teacher_classes_page():
+    teacher = current_teacher()
+    if not teacher:
+        return redirect("/")
+    mine = get_db().execute(
+        "SELECT class_name FROM teacher_classes WHERE teacher_id=? ORDER BY class_name_norm",
+        (teacher["id"],),
+    ).fetchall()
+    existing = get_db().execute(
+        "SELECT DISTINCT class_name FROM students ORDER BY class_name"
+    ).fetchall()
+    return render_template(
+        "teacher-classes.html",
+        teacher=teacher,
+        my_classes=[r["class_name"] for r in mine],
+        existing_classes=[r[0] for r in existing],
+    )
+
+
+def clean_class_name(value):
+    """Classe tal com l'escriu l'usuari, amb A/a canonicalitzada a 1rA."""
+    if not isinstance(value, str):
+        return ""
+    name = value.strip()
+    return CANONICAL_A if normalitzar_classe(name) == normalitzar_classe("A") else name
 
 
 def payload():
@@ -106,10 +167,12 @@ def login():
     if not isinstance(code, str) or not CODE_RE.fullmatch(code.strip()):
         return error("L'ID ha de tenir entre 3 i 32 caràcters (lletres, números, - o _)")
     class_name = d.get("class_name")
-    clean_class = " ".join(class_name.split()) if isinstance(class_name, str) else ""
-    if not clean_class or len(clean_class) > 60:
+    raw_class = class_name.strip() if isinstance(class_name, str) else ""
+    if not raw_class or len(raw_class) > 60:
         return error("La classe és obligatòria (màxim 60 caràcters)")
+    clean_class = clean_class_name(raw_class)
     code, norm = code.strip().casefold(), normalitzar_nom(clean)
+    class_norm = normalitzar_classe(clean_class)
     db = get_db()
     find = "SELECT id, name, class_name, name_norm FROM students WHERE student_code=?"
     row = db.execute(find, (code,)).fetchone()
@@ -117,8 +180,9 @@ def login():
     if created:
         try:
             cur = db.execute(
-                "INSERT INTO students (name, class_name, student_code, name_norm) VALUES (?, ?, ?, ?)",
-                (clean, clean_class, code, norm),
+                """INSERT INTO students (name, class_name, student_code, name_norm, class_name_norm)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (clean, clean_class, code, norm, class_norm),
             )
             db.commit()
             student_id, shown = cur.lastrowid, clean
@@ -128,15 +192,82 @@ def login():
     if not created:
         if row["name_norm"] != norm:
             return error("Aquest ID ja pertany a un altre alumne. Revisa el nom o tria un altre ID.", 403)
-        if row["class_name"] != clean_class:
-            db.execute("UPDATE students SET class_name=? WHERE id=?", (clean_class, row["id"]))
-            db.commit()
-        student_id, shown = row["id"], row["name"]
+        student_id, shown, shown_class = row["id"], row["name"], row["class_name"]
+    else:
+        shown_class = clean_class
     session.clear()
     session["student_id"] = student_id
     session.permanent = True
-    return jsonify(student_id=student_id, name=shown, class_name=clean_class,
+    return jsonify(student_id=student_id, name=shown, class_name=shown_class,
                    student_code=code, created=created), (201 if created else 200)
+
+
+@app.get("/api/teachers")
+def teachers_list():
+    rows = get_db().execute("SELECT id, name FROM teachers ORDER BY name, id")
+    return jsonify([dict(r) for r in rows])
+
+
+@app.post("/api/teacher/login")
+def teacher_login():
+    d = payload()
+    tid, password = d.get("teacher_id"), d.get("password")
+    if not isinstance(password, str) or not password.strip():
+        return error("La contrasenya és obligatòria")
+    if type(tid) is not int or not exists("teachers", tid):
+        return error("Professor inexistent", 404)
+    row = get_db().execute("SELECT id, name FROM teachers WHERE id=?", (tid,)).fetchone()
+    session.clear()
+    session["teacher_id"] = tid
+    session.permanent = True
+    return jsonify(teacher_id=row["id"], name=row["name"])
+
+
+@app.get("/api/teacher/classes")
+def get_teacher_classes():
+    teacher, scope, fail = require_teacher()
+    if fail:
+        return fail
+    rows = get_db().execute(
+        "SELECT class_name FROM teacher_classes WHERE teacher_id=? ORDER BY class_name_norm",
+        (teacher["id"],),
+    ).fetchall()
+    return jsonify(classes=[r["class_name"] for r in rows], scope=scope)
+
+
+@app.post("/api/teacher/classes")
+def save_teacher_classes():
+    teacher, _, fail = require_teacher()
+    if fail:
+        return fail
+    raw = payload().get("classes")
+    if not isinstance(raw, list):
+        return error("Llista de classes invàlida")
+    cleaned, seen = [], set()
+    for item in raw:
+        if not isinstance(item, str):
+            continue
+        name = clean_class_name(item)
+        if not name:
+            continue
+        if len(name) > 60:
+            return error("Cada classe ha de tenir com a màxim 60 caràcters")
+        norm = normalitzar_classe(name)
+        if norm in seen:
+            continue
+        seen.add(norm)
+        cleaned.append((name, norm))
+    if len(cleaned) > 20:
+        return error("Màxim 20 classes")
+    db = get_db()
+    db.execute("DELETE FROM teacher_classes WHERE teacher_id=?", (teacher["id"],))
+    db.executemany(
+        """INSERT INTO teacher_classes (teacher_id, class_name, class_name_norm)
+           VALUES (?, ?, ?)""",
+        [(teacher["id"], name, norm) for name, norm in cleaned],
+    )
+    db.commit()
+    return jsonify(classes=[name for name, _ in cleaned])
 
 
 @app.post("/api/logout")
@@ -170,10 +301,12 @@ def register():
     name, group = d.get("name"), d.get("class_name")
     if not all(isinstance(v, str) and v.strip() for v in (name, group)):
         return error("Nom i classe obligatoris")
+    clean_group = clean_class_name(group)
     db = get_db()
     cur = db.execute(
-        "INSERT INTO students (name, class_name, name_norm) VALUES (?, ?, ?)",
-        (name.strip(), " ".join(group.split()), normalitzar_nom(name)),
+        """INSERT INTO students (name, class_name, name_norm, class_name_norm)
+           VALUES (?, ?, ?, ?)""",
+        (name.strip(), clean_group, normalitzar_nom(name), normalitzar_classe(clean_group)),
     )
     db.commit()
     return jsonify(student_id=cur.lastrowid), 201
@@ -221,37 +354,63 @@ def completed_missions(student_id):
     return [r[0] for r in rows]
 
 
-def message_recipients(d):
-    """(ids destinataris, valor del destinatari, error) per a un missatge."""
+def message_recipients(d, scope):
+    """(ids destinataris, valor del destinatari, error) dins de l'àmbit del professor."""
     kind = d.get("recipient_type")
     if kind not in RECIPIENT_TYPES:
         return None, None, error("Tipus de destinatari invàlid")
     db = get_db()
     if kind == "student":
         sid = d.get("student_id")
-        if type(sid) is not int or not exists("students", sid):
+        if type(sid) is not int:
             return None, None, error("Alumne inexistent", 404)
+        row = db.execute("SELECT class_name_norm FROM students WHERE id=?", (sid,)).fetchone()
+        if row is None:
+            return None, None, error("Alumne inexistent", 404)
+        if row["class_name_norm"] not in scope:
+            return None, None, error("Aquest alumne no és de les teves classes", 403)
         return [sid], sid, None
     if kind == "class":
         cls = d.get("class_name")
         if not isinstance(cls, str) or not cls.strip():
             return None, None, error("Classe obligatòria")
-        target = normalitzar_nom(cls)
-        rows = db.execute("SELECT id, class_name FROM students").fetchall()
-        matched = [r for r in rows if normalitzar_nom(r["class_name"]) == target]
-        if not matched:
-            return None, None, error("Classe inexistent", 404)
-        return [r["id"] for r in matched], matched[0]["class_name"], None
-    rows = db.execute("SELECT id FROM students").fetchall()
+        target = normalitzar_classe(clean_class_name(cls))
+        if target not in scope:
+            return None, None, error("Aquesta classe no és teva", 403)
+        rows = db.execute(
+            "SELECT id FROM students WHERE class_name_norm=?", (target,)
+        ).fetchall()
+        if not rows:
+            return None, None, error("Cap alumne a aquesta classe", 404)
+        return [r["id"] for r in rows], clean_class_name(cls), None
+    if not scope:
+        return [], None, None
+    marks = ",".join("?" for _ in scope)
+    rows = db.execute(
+        f"SELECT id FROM students WHERE class_name_norm IN ({marks})", scope
+    ).fetchall()
     return [r[0] for r in rows], None, None
 
 
-def addressed_to(row, student):
+def teacher_class_map():
+    """Classes (normalitzades) de cada professor, per filtrar missatges 'all'."""
+    out = {}
+    for r in get_db().execute("SELECT teacher_id, class_name_norm FROM teacher_classes"):
+        out.setdefault(r["teacher_id"], set()).add(r["class_name_norm"])
+    return out
+
+
+def addressed_to(row, student, all_scope=None):
+    if row["recipient_type"] == "all":
+        # Els missatges antics sense professor són visibles per a tothom.
+        if row["teacher_id"] is None:
+            return True
+        return normalitzar_classe(student["class_name"] or "") in (all_scope or {}).get(row["teacher_id"], set())
     return (
-        row["recipient_type"] == "all"
-        or (row["recipient_type"] == "student" and row["student_id"] == student["id"])
+        (row["recipient_type"] == "student" and row["student_id"] == student["id"])
         or (row["recipient_type"] == "class"
-            and normalitzar_nom(row["class_name"] or "") == normalitzar_nom(student["class_name"] or ""))
+            and normalitzar_classe(row["class_name"] or "")
+                == normalitzar_classe(student["class_name"] or ""))
     )
 
 
@@ -302,12 +461,18 @@ def progress(student_id):
 
 @app.post("/api/assignments")
 def assign():
+    teacher, scope, fail = require_teacher()
+    if fail:
+        return fail
     s, m = ids(payload())
     if not valid_ids(s, m):
         return error("Identificadors invàlids")
     if not exists("students", s) or not exists("missions", m):
         return error("Alumne o missió inexistent", 404)
     db = get_db()
+    row = db.execute("SELECT class_name_norm FROM students WHERE id=?", (s,)).fetchone()
+    if row["class_name_norm"] not in scope:
+        return error("Aquest alumne no és de les teves classes", 403)
     db.execute("INSERT OR IGNORE INTO assignments VALUES (?, ?)", (s, m))
     db.commit()
     return jsonify(assigned=True), 201
@@ -315,6 +480,9 @@ def assign():
 
 @app.post("/api/messages")
 def send_message():
+    teacher, scope, fail = require_teacher()
+    if fail:
+        return fail
     d = payload()
     body = d.get("body")
     if not isinstance(body, str) or not body.strip() or len(body.strip()) > MESSAGE_MAX:
@@ -324,18 +492,19 @@ def send_message():
     if mission_id is not None:
         if type(mission_id) is not int or not exists("missions", mission_id):
             return error("Activitat inexistent", 404)
-    recipients, recipient_value, fail = message_recipients(d)
+    recipients, recipient_value, fail = message_recipients(d, scope)
     if fail:
         return fail
     kind = d["recipient_type"]
     db = get_db()
     cur = db.execute(
         """INSERT INTO messages (recipient_type, student_id, class_name,
-           mission_id, body, recipient_count) VALUES (?, ?, ?, ?, ?, ?)""",
+           mission_id, body, recipient_count, teacher_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
         (kind,
          recipient_value if kind == "student" else None,
          recipient_value if kind == "class" else None,
-         mission_id, body, len(recipients)),
+         mission_id, body, len(recipients), teacher["id"]),
     )
     mid = cur.lastrowid
     if mission_id is not None:
@@ -363,7 +532,7 @@ def student_messages():
         return error("Cal iniciar sessió", 401)
     rows = get_db().execute(
         """SELECT m.id, m.body, m.created_at, m.mission_id,
-                  m.recipient_type, m.student_id, m.class_name,
+                  m.recipient_type, m.student_id, m.class_name, m.teacher_id,
                   mi.title AS mission_title, r.read_at
            FROM messages m
            LEFT JOIN missions mi ON mi.id=m.mission_id
@@ -371,11 +540,12 @@ def student_messages():
            ORDER BY m.id DESC LIMIT 100""",
         (student["id"],),
     )
+    allowed = teacher_class_map()
     return jsonify([
         dict(id=r["id"], body=r["body"], created_at=r["created_at"],
              mission_id=r["mission_id"], mission_title=r["mission_title"],
              read=r["read_at"] is not None)
-        for r in rows if addressed_to(r, student)
+        for r in rows if addressed_to(r, student, allowed)
     ])
 
 
@@ -386,11 +556,12 @@ def read_message(message_id):
         return error("Cal iniciar sessió", 401)
     db = get_db()
     row = db.execute(
-        "SELECT recipient_type, student_id, class_name FROM messages WHERE id=?", (message_id,)
+        """SELECT recipient_type, student_id, class_name, teacher_id FROM messages
+           WHERE id=?""", (message_id,)
     ).fetchone()
     if row is None:
         return error("Missatge inexistent", 404)
-    if not addressed_to(row, student):
+    if not addressed_to(row, student, teacher_class_map()):
         return error("Aquest missatge no és per a tu", 403)
     db.execute(
         "INSERT OR IGNORE INTO message_reads (message_id, student_id) VALUES (?, ?)",
@@ -402,6 +573,9 @@ def read_message(message_id):
 
 @app.get("/api/teacher/messages")
 def sent_messages():
+    teacher, _, fail = require_teacher()
+    if fail:
+        return fail
     rows = get_db().execute(
         """SELECT m.id, m.body, m.created_at, m.recipient_type, m.student_id,
                   m.class_name, s.name AS student_name, m.mission_id,
@@ -411,7 +585,9 @@ def sent_messages():
            LEFT JOIN students s ON s.id=m.student_id
            LEFT JOIN missions mi ON mi.id=m.mission_id
            LEFT JOIN message_reads r ON r.message_id=m.id
-           GROUP BY m.id ORDER BY m.id DESC LIMIT 100"""
+           WHERE m.teacher_id=? OR m.teacher_id IS NULL
+           GROUP BY m.id ORDER BY m.id DESC LIMIT 100""",
+        (teacher["id"],),
     )
     out = []
     for r in rows:
@@ -421,30 +597,61 @@ def sent_messages():
         elif d["recipient_type"] == "class":
             d["recipient_label"] = f"Classe {d['class_name']}"
         else:
-            d["recipient_label"] = "Tots els alumnes"
+            d["recipient_label"] = "Tots els meus alumnes"
         out.append(d)
     return jsonify(out)
 
 
 @app.get("/api/teacher/recipients")
 def teacher_recipients():
+    teacher, scope, fail = require_teacher()
+    if fail:
+        return fail
     db = get_db()
-    students = db.execute(
-        "SELECT id, name, student_code, class_name FROM students ORDER BY name, id"
-    )
-    classes = db.execute("SELECT DISTINCT class_name FROM students ORDER BY class_name")
+    students, own_classes = [], []
+    if scope:
+        marks = ",".join("?" for _ in scope)
+        students = db.execute(
+            f"""SELECT id, name, student_code, class_name FROM students
+                WHERE class_name_norm IN ({marks}) ORDER BY name, id""",
+            scope,
+        ).fetchall()
+        own_classes = db.execute(
+            "SELECT class_name FROM teacher_classes WHERE teacher_id=? ORDER BY class_name_norm",
+            (teacher["id"],),
+        ).fetchall()
     return jsonify(
         students=[dict(r) for r in students],
-        classes=[r[0] for r in classes],
+        classes=[r["class_name"] for r in own_classes],
     )
 
 
 @app.get("/api/teacher/stats")
 def stats():
+    teacher, scope, fail = require_teacher()
+    if fail:
+        return fail
     db = get_db()
-    cls = request.args.get("class_name", "").strip()
-    sf = " WHERE s.class_name=?" if cls else ""
-    sp = (cls,) if cls else ()
+    own = db.execute(
+        "SELECT class_name FROM teacher_classes WHERE teacher_id=? ORDER BY class_name_norm",
+        (teacher["id"],),
+    ).fetchall()
+    class_names = [r["class_name"] for r in own]
+    if not scope:
+        return jsonify(students=[], errors=[], top_ai_errors=[], recent_ai_logs=[],
+                       classes=class_names)
+
+    requested = request.args.get("class_name", "").strip()
+    selected = normalitzar_classe(requested) if requested else None
+    if selected is not None and selected not in scope:
+        selected = None
+    marks = ",".join("?" for _ in scope)
+    condition = f"s.class_name_norm IN ({marks})"
+    params = list(scope)
+    if selected:
+        condition += " AND s.class_name_norm = ?"
+        params.append(selected)
+
     students = db.execute(
         f"""SELECT s.id, s.name, s.student_code, s.class_name,
            COUNT(DISTINCT CASE WHEN a.success=1 AND a.id > COALESCE((
@@ -454,38 +661,35 @@ def stats():
                THEN a.mission_id END) AS completed,
            COUNT(CASE WHEN a.success=0 THEN 1 END) AS failed_attempts
            FROM students s LEFT JOIN attempts a ON a.student_id=s.id
-           {sf} GROUP BY s.id ORDER BY s.id""", sp
+           WHERE {condition} GROUP BY s.id ORDER BY s.id""", params
     )
     errors = db.execute(
         f"""SELECT a.mission_id, a.error_type,
            COUNT(*) AS attempts, COUNT(DISTINCT a.student_id) AS students
            FROM attempts a JOIN students s ON s.id=a.student_id
-           WHERE a.success=0 {"AND s.class_name=?" if cls else ""}
-           GROUP BY a.mission_id, a.error_type ORDER BY students DESC""", sp
+           WHERE a.success=0 AND ({condition})
+           GROUP BY a.mission_id, a.error_type ORDER BY students DESC""", params
     )
     top_ai = db.execute(
         f"""SELECT h.mission_id, h.error_type,
            COUNT(*) AS queries, COUNT(DISTINCT h.student_id) AS students
            FROM hints h JOIN students s ON s.id=h.student_id
-           {sf} GROUP BY h.mission_id, h.error_type
-           ORDER BY queries DESC, students DESC LIMIT 10""", sp
+           WHERE {condition} GROUP BY h.mission_id, h.error_type
+           ORDER BY queries DESC, students DESC LIMIT 10""", params
     )
     recent = db.execute(
         f"""SELECT h.id, h.created_at, s.id AS student_id, s.name AS student_name,
            s.student_code, s.class_name, h.mission_id, h.error_type, h.student_question,
            h.hint_text, h.hypothesis, h.source
            FROM hints h JOIN students s ON s.id=h.student_id
-           {sf} ORDER BY h.id DESC LIMIT 20""", sp
-    )
-    classes = db.execute(
-        "SELECT DISTINCT class_name FROM students ORDER BY class_name"
+           WHERE {condition} ORDER BY h.id DESC LIMIT 20""", params
     )
     return jsonify(
         students=[dict(r) for r in students],
         errors=[dict(r) for r in errors],
         top_ai_errors=[dict(r) for r in top_ai],
         recent_ai_logs=[dict(r) for r in recent],
-        classes=[r[0] for r in classes],
+        classes=class_names,
     )
 
 

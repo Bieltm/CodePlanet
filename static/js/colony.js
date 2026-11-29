@@ -1,4 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
+    initBustia();
     document.querySelector("#tanca-sessio").addEventListener("click", async () => {
         await fetch("/api/logout", { method: "POST" });
         window.location.href = "/";
@@ -84,7 +85,8 @@ async function loadBustia() {
         const missatges = await res.json();
         llista.replaceChildren();
         const noLlegits = missatges.filter((m) => !m.read).length;
-        comptador.textContent = noLlegits ? `(${noLlegits} sense llegir)` : "";
+        comptador.textContent = noLlegits ? String(noLlegits) : "";
+        comptador.hidden = noLlegits === 0;
         if (!missatges.length) {
             const p = document.createElement("p");
             p.className = "bustia-buid";
@@ -128,4 +130,22 @@ async function loadBustia() {
     } catch (err) {
         console.error("No s'ha pogut carregar la bústia:", err);
     }
+}
+
+function setBustia(oberta) {
+    document.querySelector("#bustia-panell").classList.toggle("obert", oberta);
+    document.querySelector("#bustia-panell").setAttribute("aria-hidden", String(!oberta));
+    document.querySelector("#bustia-fons").hidden = !oberta;
+    const boto = document.querySelector("#bustia-boto");
+    boto.setAttribute("aria-expanded", String(oberta));
+    if (!oberta) boto.focus();
+}
+
+function initBustia() {
+    document.querySelector("#bustia-boto").addEventListener("click", () => setBustia(true));
+    document.querySelector("#bustia-tanca").addEventListener("click", () => setBustia(false));
+    document.querySelector("#bustia-fons").addEventListener("click", () => setBustia(false));
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") setBustia(false);
+    });
 }

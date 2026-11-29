@@ -74,3 +74,31 @@ td.empty { color: #8491a6; text-align: center; }
 .message-body-label { flex: 1 1 300px; }
 #messages-table td { white-space: pre-wrap; overflow-wrap: anywhere; }
 #messages-table td:last-child { white-space: nowrap; color: #baf8d8; }
+
+.who { color: #baf8d8; font-weight: 700; }
+.tool-link { color: #8ae6ba; text-decoration: none; font-weight: 700; }
+.tool-link:hover { text-decoration: underline; }
+.no-classes { color: #ffd08e; }
+.hint { color: #8491a6; font-size: .9rem; }
+.classes-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.classes-form label { color: #d9cec5; }
+.classes-form textarea {
+    width: min(100%, 460px);
+    min-height: 180px;
+    resize: vertical;
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid #f4bb80;
+    border-radius: 10px;
+    background: #101522;
+    color: #f8f4ec;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+    padding: 6px 12px;
+    border: 1px solid #449c7c;
+    border-radius: 999px;
+    background: #173d34;
+    color: #baf8d8;
+    font-size: .9rem;
+}

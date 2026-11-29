@@ -47,7 +47,29 @@
         a:hover, a:focus-visible {
             background: #baf8d8;
         }
-        form input {
+
+        .login-card { margin-top: 24px; }
+
+        .tabs { display: flex; gap: 8px; }
+        .tab {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #f4bb80;
+            border-radius: 10px 10px 0 0;
+            background: #101522b3;
+            color: #d9cec5;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab[aria-selected="true"] { background: #442c24; color: #ffe1b4; }
+
+        .forms-viewport { overflow: hidden; }
+        .forms { display: flex; width: 200%; transition: transform .35s ease; }
+        .forms.teacher { transform: translateX(-50%); }
+        .form-panel { flex: 0 0 50%; width: 50%; padding-top: 18px; }
+
+        form input, form select {
             box-sizing: border-box;
             width: min(100%, 320px);
             margin-top: 6px;
@@ -59,9 +81,7 @@
             font: inherit;
         }
 
-        form input::placeholder {
-            color: #aeb9c8;
-        }
+        form input::placeholder { color: #aeb9c8; }
 
         form button {
             margin-top: 8px;
@@ -75,9 +95,8 @@
             cursor: pointer;
         }
 
-        form button:hover {
-            background: #baf8d8;
-        }
+        form button:hover { background: #baf8d8; }
+        form button:disabled { background: #8491a6; cursor: default; }
 
         .form-error {
             min-height: 1.4em;
@@ -87,35 +106,70 @@
         }
 
         form input:focus-visible,
-        form button:focus-visible {
+        form select:focus-visible,
+        form button:focus-visible,
+        .tab:focus-visible {
             outline: 2px solid #8ae6ba;
             outline-offset: 3px;
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .forms { transition: none; }
+        }
     </style>
 </head>
-<body>
+<body data-active-tab="{{ 'teacher' if teacher_logged else 'student' }}">
 <main>
     <h1>CodePlanet</h1>
     <p>La teva missió és construir una colònia a Mart. Supera un repte de programació per activar cada edifici.</p>
-    <form id="login" novalidate>
-        <p>
-            <label for="nom">Nom</label><br>
-            <input id="nom" type="text" placeholder="Marc Garcia" autocomplete="name" maxlength="60" required>
-        </p>
-        <p>
-            <label for="student-code">ID d’alumne (únic)</label><br>
-            <input id="student-code" type="text" placeholder="pilot01" autocomplete="username"
-                   minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]+" required>
-        </p>
-        <p>
-            <label for="classe">Classe</label><br>
-            <input id="classe" type="text" placeholder="1r A" autocomplete="off"
-                   maxlength="60" required>
-        </p>
-        <p id="form-error" class="form-error" role="alert"></p>
-        <button type="submit">Entrar a la colònia</button>
-    </form>
+
+    <div class="login-card">
+        <div class="tabs" role="tablist" aria-label="Tipus d'accés">
+            <button type="button" class="tab" id="tab-alumnes" role="tab" aria-selected="true"
+                    aria-controls="login" data-tab="student">Alumnes</button>
+            <button type="button" class="tab" id="tab-profe" role="tab" aria-selected="false"
+                    aria-controls="teacher-login" data-tab="teacher">Professor</button>
+        </div>
+
+        <div class="forms-viewport" id="forms-viewport">
+            <div class="forms" id="forms">
+                <form id="login" class="form-panel" novalidate>
+                    <p>
+                        <label for="nom">Nom</label><br>
+                        <input id="nom" type="text" placeholder="Marc Garcia" autocomplete="name" maxlength="60" required>
+                    </p>
+                    <p>
+                        <label for="student-code">ID d’alumne (únic)</label><br>
+                        <input id="student-code" type="text" placeholder="pilot01" autocomplete="username"
+                               minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]+" required>
+                    </p>
+                    <p>
+                        <label for="classe">Classe</label><br>
+                        <input id="classe" type="text" placeholder="1r A" autocomplete="off"
+                               maxlength="60" required>
+                    </p>
+                    <p id="form-error" class="form-error" role="alert"></p>
+                    <button type="submit">Entrar a la colònia</button>
+                </form>
+
+                <form id="teacher-login" class="form-panel" novalidate>
+                    <p>
+                        <label for="professor">Professor</label><br>
+                        <select id="professor" required></select>
+                    </p>
+                    <p>
+                        <label for="contrasenya">Contrasenya</label><br>
+                        <input id="contrasenya" type="password" placeholder="••••••"
+                               autocomplete="current-password" required>
+                    </p>
+                    <p id="teacher-error" class="form-error" role="alert"></p>
+                    <button type="submit">Entrar al panell docent</button>
+                </form>
+            </div>
+        </div>
+    </div>
 </main>
+
 <script>
     const formulari = document.querySelector("#login");
     const botoEntrada = formulari.querySelector("button");
@@ -148,6 +202,63 @@
         } catch (error) {
             missatge.textContent = error.message;
             botoEntrada.disabled = false;
+        }
+    });
+
+    const tabButtons = document.querySelectorAll(".tab");
+    const forms = document.querySelector("#forms");
+    const viewport = document.querySelector("#forms-viewport");
+    const teacherForm = document.querySelector("#teacher-login");
+    const teacherSelect = document.querySelector("#professor");
+    const teacherError = document.querySelector("#teacher-error");
+
+    function setTab(name) {
+        const isTeacher = name === "teacher";
+        forms.classList.toggle("teacher", isTeacher);
+        tabButtons.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+        const active = isTeacher ? teacherForm : formulari;
+        viewport.style.height = active.offsetHeight + "px";
+    }
+
+    tabButtons.forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+    window.addEventListener("resize", () => setTab(forms.classList.contains("teacher") ? "teacher" : "student"));
+    setTab(document.body.dataset.activeTab || "student");
+
+    fetch("/api/teachers")
+        .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+        .then((professors) => {
+            teacherSelect.replaceChildren();
+            for (const p of professors) teacherSelect.append(new Option(p.name, String(p.id)));
+            if (!professors.length) teacherError.textContent = "No hi ha professors configurats.";
+        })
+        .catch((err) => {
+            teacherError.textContent = "No s'ha pogut carregar la llista de professors.";
+            console.error(err);
+        });
+
+    teacherForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        teacherError.textContent = "";
+        const teacher_id = Number(teacherSelect.value);
+        const password = document.querySelector("#contrasenya").value;
+        if (!teacher_id || !password.trim()) {
+            teacherError.textContent = "Tria un professor i escriu una contrasenya.";
+            return;
+        }
+        const button = teacherForm.querySelector("button");
+        button.disabled = true;
+        try {
+            const resposta = await fetch("/api/teacher/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ teacher_id, password })
+            });
+            const dades = await resposta.json().catch(() => ({}));
+            if (!resposta.ok) throw new Error(dades.error || `Error del servidor (${resposta.status})`);
+            window.location.assign("/teacher");
+        } catch (error) {
+            teacherError.textContent = error.message;
+            button.disabled = false;
         }
     });
 </script>

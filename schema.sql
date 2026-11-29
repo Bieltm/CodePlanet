@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS students (
                                         id INTEGER PRIMARY KEY,
                                         name TEXT NOT NULL,
-                                        class_name TEXT NOT NULL
+                                        class_name TEXT NOT NULL,
+                                        class_name_norm TEXT
 );
 
 CREATE TABLE IF NOT EXISTS missions (
@@ -43,6 +44,24 @@ CREATE TABLE IF NOT EXISTS hints (
     FOREIGN KEY (mission_id) REFERENCES missions(id)
 );
 
+CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS teachers (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS teacher_classes (
+    teacher_id INTEGER NOT NULL,
+    class_name TEXT NOT NULL,
+    class_name_norm TEXT NOT NULL,
+    PRIMARY KEY (teacher_id, class_name_norm),
+    FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY,
     recipient_type TEXT NOT NULL CHECK (recipient_type IN ('student', 'class', 'all')),
@@ -51,6 +70,7 @@ CREATE TABLE IF NOT EXISTS messages (
     mission_id INTEGER,
     body TEXT NOT NULL,
     recipient_count INTEGER NOT NULL DEFAULT 0,
+    teacher_id INTEGER,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     CHECK (
         (recipient_type = 'student' AND student_id IS NOT NULL)
@@ -58,7 +78,8 @@ CREATE TABLE IF NOT EXISTS messages (
         OR recipient_type = 'all'
     ),
     FOREIGN KEY (student_id) REFERENCES students(id),
-    FOREIGN KEY (mission_id) REFERENCES missions(id)
+    FOREIGN KEY (mission_id) REFERENCES missions(id),
+    FOREIGN KEY (teacher_id) REFERENCES teachers(id)
 );
 
 CREATE TABLE IF NOT EXISTS message_reads (
@@ -86,3 +107,7 @@ INSERT OR IGNORE INTO missions VALUES
     (1, 'Base central', 'sequences'),
     (2, 'Hivernacle', 'loops'),
     (3, 'Magatzem', 'arrays_conditionals');
+
+INSERT OR IGNORE INTO teachers (id, name) VALUES
+    (1, 'Professora 1'),
+    (2, 'Professor 2');
