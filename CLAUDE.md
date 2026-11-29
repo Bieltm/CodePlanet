@@ -58,7 +58,7 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 - `challenge.js` desbloqueja **només** els nivells recomanats (`assignedLevels`); `?level=N` serveix per obrir directament aquell nivell. `colony.js` entra pel nivell recomanat més alt. La recomanació s'esborra en superar el nivell (`app.py`), però el nivell segueix obert perquè passa a `passed`.
 - Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 3r i el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas de la caixa a `(0,0)` o el 4t cas, mira quina branca tens activa abans de canviar res.
 - El codi `OVERHEAT` es manté al backend per compatibilitat, però el reactor simple ja no el pot generar.
-- Branca de treball `feature/paleta-minimalista` (encara no fusionada a `main`): paleta dels exercicis aplicada a tota l'app amb `static/css/theme.css`; la foto `colonia-mart.png` ja no es fa servir i el mapa de la colònia és un esquema CSS. La lògica, les APIs i els ids/classes del DOM no han canviat.
+- `main` també inclou la paleta dels exercicis aplicada a tota l'app amb `static/css/theme.css`; la foto `colonia-mart.png` ja no es fa servir i el mapa de la colònia és un esquema CSS. La lògica, les APIs i els ids/classes del DOM no han canviat.
 
 ## Comprovacions
 Fitxers de prova temporals (no estan al repo): `C:\Users\Biel\AppData\Local\Temp\opencode\`
