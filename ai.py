@@ -51,6 +51,14 @@ FALLBACK_HINTS = {
         "El programa acaba, però el reactor no s'ha posat en marxa. Quina funció falta?",
         "Falta la crida final a activar_reactor().",
     ),
+    "INVALID_LIGHT": (
+        "Les llums disponibles són roja, verda i blava. Comprova el paràmetre que has triat.",
+        "Llum inexistent a encendre() o apagar().",
+    ),
+    "WRONG_LIGHTS": (
+        "Compara la llista de l'objectiu amb les llums que queden enceses al final de la traça.",
+        "Conjunt de llums final diferent de l'objectiu del cas.",
+    ),
 }
 
 
