@@ -8,6 +8,8 @@
   const withLevels = (m) => {
     m.levels.forEach((level, index) => {
       level.cases.forEach(c => { c.level = index; c.levelName = level.nom; });
+      // L’exemple sempre es resol amb el primer cas del nivell; no cal repetir-lo a la configuració.
+      if (level.example && !level.example.case) level.example.case = level.cases[0];
     });
     m.cases = m.levels.flatMap(level => level.cases);
     return m;
@@ -35,9 +37,19 @@
           nom: 'Nivell 1',
           title: 'Reactor d’energia', concept: 'PROGRAMACIÓ · FUNCIONS',
           scene: 'REACTOR D’ENERGIA', building: 'Reactor',
-          goal: 'Posa en marxa el reactor de CodePlanet: genera energia, controla la temperatura i connecta els edificis abans d’activar-lo.',
-          hint: 'Afegeix funcions, tria els paràmetres i canvia’n l’ordre amb ↑ ↓. Generar energia escalfa el reactor: refreda si cal abans d’activar.',
-          sim: 'reactor', editor: 'program',
+          goal: 'Posa en marxa el reactor de CodePlanet: genera energia, controla la temperatura i connecta els edificis abans d’activar-lo. Generar energia escalfa el reactor a l’instant (0,8° per cada 1%).',
+          hint: 'Clica una línia per veure què fa abans d’executar. Fixa’t en el cost tèrmic que marca cada paràmetre i refreda entre generacions si cal.',
+          rules: ['Bateria 0–100% · Temperatura 20–70°', 'Generar energia escalfa a l’instant · refredar baixa la temperatura',
+                  'Connecta els edificis abans d’activar el reactor'],
+          example: {
+            title: 'Exemple resolt · 40% per a l’hivernacle',
+            program: [
+              { fn: 'generar_energia', param: '40' },
+              { fn: 'connectar', param: 'hivernacle' },
+              { fn: 'activar_reactor', param: null }
+            ]
+          },
+          sim: 'reactor', editor: 'program', heatPerUnit: 0.8,
           functions: [
             { name: 'generar_energia', label: 'generar_energia(quantitat)', params: [10, 20, 30, 40, 50, 60, 70, 80, 90, 95] },
             { name: 'refredar', label: 'refredar(quantitat)', params: [10, 20, 30, 40, 50] },

@@ -34,6 +34,7 @@ body {
 .eyebrow { color: var(--accent-2); font-size: .9rem; font-weight: 600; }
 .mission-intro h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); line-height: 1.1; font-weight: 800; letter-spacing: -.015em; }
 #mission-description { max-width: 62ch; color: var(--muted); }
+.mission-rules { max-width: 72ch; color: var(--warn); font-size: .88rem; }
 
 /* Panells */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
@@ -118,7 +119,19 @@ body {
 .scene-reactor .reactor-building { padding: .5rem .8rem; border: 1px dashed var(--border); border-radius: var(--r-sm); color: var(--muted); text-transform: capitalize; }
 .scene-reactor .reactor-building.connected { border-style: solid; border-color: var(--accent); color: var(--text); }
 .scene-reactor .reactor-building.powered { border-color: var(--ok); background: #173d34; color: #baf8d8; box-shadow: 0 0 18px #8ae6ba55; }
+.scene-reactor .chip.over { border-color: var(--err); background: #fb71851a; color: var(--err); }
 .program-param { max-width: 10rem; }
+
+/* Exemple resolt i previsió del reactor */
+.example-panel { margin-bottom: .8rem; padding: .55rem .8rem; background: #fbbf240d; border: 1px solid #fbbf2455; border-radius: var(--r-sm); font-size: .9rem; }
+.example-panel summary { cursor: pointer; color: var(--warn); font-weight: 600; }
+.example-panel[open] summary { margin-bottom: .6rem; }
+#example-body { overflow-x: auto; }
+.example-table { width: 100%; border-collapse: collapse; font: .82rem var(--code); }
+.example-table th { color: var(--muted); font: 600 .72rem var(--ui); text-align: left; }
+.example-table th, .example-table td { padding: .2rem .45rem; border-bottom: 1px solid #ffffff12; }
+.example-table td:nth-child(3), .example-table td:nth-child(4) { color: var(--accent-2); }
+.example-note { margin-top: .5rem; color: var(--muted); font: .82rem var(--ui); }
 
 /* Controls */
 .controls { display: flex; flex-wrap: wrap; gap: .6rem; }
@@ -166,6 +179,8 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 .pv-table th { color: var(--muted); font: 600 .75rem var(--ui); text-align: left; }
 .pv-table th, .pv-table td { padding: .2rem .5rem; border-bottom: 1px solid #ffffff12; }
 .pv-table td:nth-child(2) { color: var(--warn); } .pv-table td:nth-child(3) { color: var(--accent-2); }
+.pv-vars { width: 100%; padding: .4rem .6rem; background: var(--bg-deep); border: 1px dashed var(--accent); border-radius: var(--r-sm); color: var(--muted); font: .82rem var(--code); }
+.pv-vars[hidden] { display: none; }
 
 /* Pista de la IA */
 .hint-box { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .9rem; }

@@ -26,14 +26,53 @@
   const levelSelect = $('level-select'), area = $('program-area');
   let seq = [], slotVals = {}, sel = null, lastError = null;   // sel: línia seleccionada per a la previsualització
 
+  const fnCode = p => p.fn + '(' + (p.param == null ? '' : p.param) + ')';
+  const heatPer = () => active.heatPerUnit || 0.8;
+  // El valor de l'opció continua sent el paràmetre; l'etiqueta només afegeix informació.
+  const paramLabel = (def, v) => def.name === 'generar_energia'
+    ? `${v} (+${v * heatPer()}°)`
+    : def.name === 'refredar' ? `${v} (−${v}°)` : String(v);
+
   /* ---------- Capçalera i editor segons el nivell ---------- */
+  function buildExample() {
+    const panel = $('example-panel'), body = $('example-body');
+    panel.hidden = !active.example;
+    if (!active.example) return;
+    $('example-summary').textContent = active.example.title;
+    body.textContent = '';
+    const c = active.example.case, r = sim.simulate(active.example.program, c, active);
+    const table = CP.h('table', 'example-table');
+    const row = (cells, th) => {
+      const tr = CP.h('tr');
+      cells.forEach(v => tr.appendChild(CP.h(th ? 'th' : 'td', null, v)));
+      table.appendChild(tr);
+      return tr;
+    };
+    row(['Objectiu', `Bateria ${c.need}% · ${c.buildings.join(', ')} · temperatura màxima ${active.limitTemp}°`]);
+    row(['Línia', 'Funció', 'Bateria', 'Temperatura', 'Connectats / encesos'], true);
+    r.frames.filter(f => f.line != null).forEach(f => {
+      const st = f.state, tr = row([f.line, fnCode(active.example.program[f.line - 1]),
+        st.battery + '%', st.temp + '°',
+        st.powered.length ? 'encesos: ' + st.powered.join(', ')
+          : st.connected.length ? 'connectats: ' + st.connected.join(', ') : '—']);
+      tr.title = f.msg;
+    });
+    body.appendChild(table);
+    body.appendChild(CP.h('p', 'example-note',
+      'Aquest exemple resol el primer cas. Clica una línia del teu programa per veure els mateixos valors abans i després.'));
+  }
+
   function renderHeader() {
     $('mission-number').textContent = active.number;
     $('mission-concept').textContent = active.concept;
     $('mission-title').textContent = active.title;
     $('mission-description').textContent = active.goal;
     $('editor-hint').textContent = active.hint;
+    const rules = $('mission-rules');
+    rules.hidden = !active.rules;
+    rules.textContent = (active.rules || []).join(' · ');
     document.title = 'CodePlanet · ' + active.title;
+    buildExample();
   }
   function applyLevel() {
     active = { ...mission, ...levels[activeLevel] };
@@ -56,7 +95,7 @@
         const p = CP.h('select', 'code-slot program-param');
         p.setAttribute('aria-label', 'Paràmetre de ' + def.name);
         p.append(new Option('— tria —', '', true, ins.param == null)); p.options[0].disabled = true;
-        def.params.forEach(v => p.append(new Option(String(v), String(v))));
+        def.params.forEach(v => p.append(new Option(paramLabel(def, v), String(v))));
         p.value = ins.param == null ? '' : String(ins.param);
         p.addEventListener('change', () => { ins.param = p.value; p.classList.add('filled'); changed(); });
         code.append(name + '(', p, ')');
@@ -89,16 +128,23 @@
     if (!sim.preview || sel === null || runner.started) return;
     const p = sim.preview(seq, sel, active.cases[0], active);
     sim.renderPreview(p);
-    setMsg(p.unreachable ? p.msg : 'Previsió de la línia ' + p.line + ': ' + p.msg + (p.err ? ' ⚠ Col·lisió o error previst.' : ''), p.err || p.unreachable ? 'error' : '');
+    const warning = p.hint ? ' ⚠ ' + p.hint : p.err ? ' ⚠ Col·lisió o error previst.' : '';
+    setMsg(p.unreachable ? p.msg : 'Previsió de la línia ' + p.line + ': ' + p.msg + warning,
+           p.err || p.unreachable ? 'error' : '');
   }
 
   function buildPalette() {
     const pal = $('palette'); pal.hidden = false;
     const items = active.editor === 'program'
-      ? active.functions.map(f => ({ label: f.label, add: () => ({ fn: f.name, param: null }) }))
+      ? active.functions.map(f => ({
+          label: f.label, add: () => ({ fn: f.name, param: null }),
+          title: f.name === 'generar_energia' ? `Cada unitat escalfa ${heatPer()}°`
+            : f.name === 'refredar' ? 'Baixa la temperatura' : null
+        }))
       : active.palette.map(ins => ({ label: ins + '()', add: () => ins }));
-    items.forEach(({ label, add }) => {
+    items.forEach(({ label, add, title }) => {
       const b = CP.h('button', 'palette-btn', label); b.type = 'button';
+      if (title) b.title = title;
       b.addEventListener('click', () => { if (seq.length < 20) { seq.push(add()); sel = seq.length - 1; changed(); } });
       pal.appendChild(b);
     });
