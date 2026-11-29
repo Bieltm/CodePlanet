@@ -29,7 +29,11 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 
 ### Reptes 2 i 3
 - Hivernacle (bucles, editor `slots`) i Centre logístic (condicionals, editor `slots`), amb 3 nivells cadascun.
-- **Repte 3 · Centre logístic**: cada nivell té el seu `code` i els seus `slots` (la configuració efectiva és `{...missió, ...nivell}`); les cintes són les mateixes de sempre. Progressió: nivell 0 = 3 buits (`op`, `d1`, `d2`; solució `and`/hivernacle/reciclatge), nivell 1 = 4 buits (afegeix `d3` per a les eines), nivell 2 = 5 buits (afegeix `op2` a l'`elif`; solució `and`/hivernacle/`and not`/reciclatge/taller). `warehouse.js` llegeix els slots presents i mostra els operadors triats al pas a pas; `d3` per defecte és `taller` si el nivell no el defineix.
+- **Repte 3 · Centre logístic**: cada nivell té el seu `code`, els seus `slots` i una `shape` (la configuració efectiva és `{...missió, ...nivell}`); les cintes són les mateixes de sempre. Les **estructures són diferents**, no només els buits:
+  - Nivell 0 (`elif`, 7 línies, 3 buits): codi original intacte; solució `and`/hivernacle/reciclatge.
+  - Nivell 1 (`nested`, 8 línies, 4 buits): `if recurs.tipus [op0] "aigua"` amb `if recurs.net` niat i `else`; slots `op0` (`eq`/`ne`), `d1`, `d2`, `d3`; solució `==`/hivernacle/reciclatge/taller.
+  - Nivell 2 (`sequential`, 7 línies, 5 buits): tres `if` independents sense `else` (`eines`, `aigua and net`, `aigua and not net`); slots `d1`, `op1`, `d2`, `op2`, `d3`; solució `taller`/`and`/hivernacle/`and not`/reciclatge.
+  - `warehouse.js` llegeix `m.shape` (`elif` per defecte) i mostra els comparadors/operadors triats al pas a pas, amb números de línia que coincideixen amb el codi visible. Si cap condició envia el recurs, marca l'error amb l'hint corresponent.
 
 ## Convencions importants
 - `withLevels()` etiqueta els casos amb `level`/`levelName` i els aplana a `m.cases`.
@@ -45,7 +49,7 @@ Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla 
 - Missatges de commit en català, per exemple: `Simplifica el reactor i afegeix passos i objectius clars`.
 
 ### Estat actual
-- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`), `CLAUDE.md` (`2f8e005`), robot amb 2 casos (3r i 4t eliminats) i codi/slots diferents per nivell al Centre logístic.
+- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`), `CLAUDE.md` (`2f8e005`), robot amb 2 casos (3r i 4t eliminats) i codi/estructures diferents per nivell al Centre logístic (`elif` / `nested` / `sequential`).
 - `main` també inclou el merge de `pau`: nivell recomanat al missatge del professor, columnes `level` a missatges/recomanacions/reinicis i `/challenge/<id>?level=N` per obrir el nivell assignat.
 - Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 3r i el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas de la caixa a `(0,0)` o el 4t cas, mira quina branca tens activa abans de canviar res.
 - El codi `OVERHEAT` es manté al backend per compatibilitat, però el reactor simple ja no el pot generar.
