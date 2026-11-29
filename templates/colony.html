@@ -167,6 +167,29 @@
     .mapa:has(#magatzem.construit) + .insignies .insignia-magatzem {
         display: block;
     }
+
+    .bustia { margin-top: 28px; }
+    .bustia h2 { margin-bottom: 8px; }
+    .bustia-counter { color: #ffd08e; font-size: 1rem; letter-spacing: 0; }
+    .bustia-llista { display: grid; gap: 12px; }
+    .missatge {
+        padding: 14px 18px;
+        border: 1px solid #a76346;
+        border-left: 4px solid #ffad57;
+        border-radius: 12px;
+        background: #1a2030;
+    }
+    .missatge.llegit { border-left-color: #8ae6ba; }
+    .missatge .meta { color: #d9cec5; font-size: .85rem; }
+    .missatge .cos { white-space: pre-wrap; margin: 8px 0; }
+    .missatge button {
+        width: auto;
+        min-height: 44px;
+        margin: 6px 8px 0 0;
+        padding: 10px 16px;
+        font-size: .9rem;
+    }
+    .bustia-buid { color: #8491a6; }
 </style>
 
 <head>
@@ -193,6 +216,10 @@
     <li class="insignia-magatzem">✓ Arrays i condicionals</li>
 </ul>
 
+<section class="bustia" aria-labelledby="bustia-titol">
+    <h2 id="bustia-titol">Bústia <span id="bustia-comptador" class="bustia-counter" role="status"></span></h2>
+    <div id="bustia-llista" class="bustia-llista"></div>
+</section>
 
 </body>
 </html>

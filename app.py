@@ -173,7 +173,7 @@ def register():
     db = get_db()
     cur = db.execute(
         "INSERT INTO students (name, class_name, name_norm) VALUES (?, ?, ?)",
-        (name.strip(), group.strip(), normalitzar_nom(name)),
+        (name.strip(), " ".join(group.split()), normalitzar_nom(name)),
     )
     db.commit()
     return jsonify(student_id=cur.lastrowid), 201
@@ -193,6 +193,9 @@ ERRORS = {
     "WRONG_CONDITION",
 }
 
+MESSAGE_MAX = 1000
+RECIPIENT_TYPES = {"student", "class", "all"}
+
 
 def ids(d):
     return d.get("student_id"), d.get("mission_id")
@@ -200,6 +203,56 @@ def ids(d):
 
 def valid_ids(s, m):
     return type(s) is int and type(m) is int
+
+
+def completed_missions(student_id):
+    """Missió superada després del seu últim reinici (si n'hi ha)."""
+    rows = get_db().execute(
+        """SELECT a.mission_id FROM attempts a
+           WHERE a.student_id=? AND a.success=1
+             AND a.id > COALESCE((
+                 SELECT r.attempt_id FROM mission_resets r
+                 WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
+                 ORDER BY r.id DESC LIMIT 1
+             ), 0)
+           ORDER BY a.mission_id""",
+        (student_id,),
+    )
+    return [r[0] for r in rows]
+
+
+def message_recipients(d):
+    """(ids destinataris, valor del destinatari, error) per a un missatge."""
+    kind = d.get("recipient_type")
+    if kind not in RECIPIENT_TYPES:
+        return None, None, error("Tipus de destinatari invàlid")
+    db = get_db()
+    if kind == "student":
+        sid = d.get("student_id")
+        if type(sid) is not int or not exists("students", sid):
+            return None, None, error("Alumne inexistent", 404)
+        return [sid], sid, None
+    if kind == "class":
+        cls = d.get("class_name")
+        if not isinstance(cls, str) or not cls.strip():
+            return None, None, error("Classe obligatòria")
+        target = normalitzar_nom(cls)
+        rows = db.execute("SELECT id, class_name FROM students").fetchall()
+        matched = [r for r in rows if normalitzar_nom(r["class_name"]) == target]
+        if not matched:
+            return None, None, error("Classe inexistent", 404)
+        return [r["id"] for r in matched], matched[0]["class_name"], None
+    rows = db.execute("SELECT id FROM students").fetchall()
+    return [r[0] for r in rows], None, None
+
+
+def addressed_to(row, student):
+    return (
+        row["recipient_type"] == "all"
+        or (row["recipient_type"] == "student" and row["student_id"] == student["id"])
+        or (row["recipient_type"] == "class"
+            and normalitzar_nom(row["class_name"] or "") == normalitzar_nom(student["class_name"] or ""))
+    )
 
 
 @app.post("/api/attempts")
@@ -224,23 +277,20 @@ def attempt():
            VALUES (?, ?, ?, ?)""",
         (s, m, int(ok), err),
     )
+    if ok:  # la recomanació / reforç ja s'ha complert
+        db.execute("DELETE FROM assignments WHERE student_id=? AND mission_id=?", (s, m))
     db.commit()
     return jsonify(attempt_id=cur.lastrowid), 201
 
 
 def progress_for(student_id):
     db = get_db()
-    done = db.execute(
-        """SELECT DISTINCT mission_id FROM attempts
-           WHERE student_id=? AND success=1 ORDER BY mission_id""",
-        (student_id,),
-    )
     assigned = db.execute(
         """SELECT mission_id FROM assignments
            WHERE student_id=? ORDER BY mission_id""",
         (student_id,),
     )
-    return dict(completed=[r[0] for r in done], assigned=[r[0] for r in assigned])
+    return dict(completed=completed_missions(student_id), assigned=[r[0] for r in assigned])
 
 
 @app.get("/api/progress/<int:student_id>")
@@ -263,6 +313,132 @@ def assign():
     return jsonify(assigned=True), 201
 
 
+@app.post("/api/messages")
+def send_message():
+    d = payload()
+    body = d.get("body")
+    if not isinstance(body, str) or not body.strip() or len(body.strip()) > MESSAGE_MAX:
+        return error(f"El missatge és obligatori (màxim {MESSAGE_MAX} caràcters)")
+    body = body.strip()
+    mission_id = d.get("mission_id")
+    if mission_id is not None:
+        if type(mission_id) is not int or not exists("missions", mission_id):
+            return error("Activitat inexistent", 404)
+    recipients, recipient_value, fail = message_recipients(d)
+    if fail:
+        return fail
+    kind = d["recipient_type"]
+    db = get_db()
+    cur = db.execute(
+        """INSERT INTO messages (recipient_type, student_id, class_name,
+           mission_id, body, recipient_count) VALUES (?, ?, ?, ?, ?, ?)""",
+        (kind,
+         recipient_value if kind == "student" else None,
+         recipient_value if kind == "class" else None,
+         mission_id, body, len(recipients)),
+    )
+    mid = cur.lastrowid
+    if mission_id is not None:
+        for sid in recipients:
+            db.execute("INSERT OR IGNORE INTO assignments VALUES (?, ?)", (sid, mission_id))
+            last = db.execute(
+                """SELECT COALESCE(MAX(id), 0) AS last_id FROM attempts
+                   WHERE student_id=? AND mission_id=?""",
+                (sid, mission_id),
+            ).fetchone()["last_id"]
+            if mission_id in completed_missions(sid):
+                db.execute(
+                    """INSERT INTO mission_resets (student_id, mission_id, message_id, attempt_id)
+                       VALUES (?, ?, ?, ?)""",
+                    (sid, mission_id, mid, last),
+                )
+    db.commit()
+    return jsonify(message_id=mid, recipients=len(recipients)), 201
+
+
+@app.get("/api/messages")
+def student_messages():
+    student = current_student()
+    if not student:
+        return error("Cal iniciar sessió", 401)
+    rows = get_db().execute(
+        """SELECT m.id, m.body, m.created_at, m.mission_id,
+                  m.recipient_type, m.student_id, m.class_name,
+                  mi.title AS mission_title, r.read_at
+           FROM messages m
+           LEFT JOIN missions mi ON mi.id=m.mission_id
+           LEFT JOIN message_reads r ON r.message_id=m.id AND r.student_id=?
+           ORDER BY m.id DESC LIMIT 100""",
+        (student["id"],),
+    )
+    return jsonify([
+        dict(id=r["id"], body=r["body"], created_at=r["created_at"],
+             mission_id=r["mission_id"], mission_title=r["mission_title"],
+             read=r["read_at"] is not None)
+        for r in rows if addressed_to(r, student)
+    ])
+
+
+@app.post("/api/messages/<int:message_id>/read")
+def read_message(message_id):
+    student = current_student()
+    if not student:
+        return error("Cal iniciar sessió", 401)
+    db = get_db()
+    row = db.execute(
+        "SELECT recipient_type, student_id, class_name FROM messages WHERE id=?", (message_id,)
+    ).fetchone()
+    if row is None:
+        return error("Missatge inexistent", 404)
+    if not addressed_to(row, student):
+        return error("Aquest missatge no és per a tu", 403)
+    db.execute(
+        "INSERT OR IGNORE INTO message_reads (message_id, student_id) VALUES (?, ?)",
+        (message_id, student["id"]),
+    )
+    db.commit()
+    return jsonify(ok=True)
+
+
+@app.get("/api/teacher/messages")
+def sent_messages():
+    rows = get_db().execute(
+        """SELECT m.id, m.body, m.created_at, m.recipient_type, m.student_id,
+                  m.class_name, s.name AS student_name, m.mission_id,
+                  mi.title AS mission_title, m.recipient_count,
+                  COUNT(r.student_id) AS read_count
+           FROM messages m
+           LEFT JOIN students s ON s.id=m.student_id
+           LEFT JOIN missions mi ON mi.id=m.mission_id
+           LEFT JOIN message_reads r ON r.message_id=m.id
+           GROUP BY m.id ORDER BY m.id DESC LIMIT 100"""
+    )
+    out = []
+    for r in rows:
+        d = dict(r)
+        if d["recipient_type"] == "student":
+            d["recipient_label"] = d["student_name"] or f"Alumne {d['student_id']}"
+        elif d["recipient_type"] == "class":
+            d["recipient_label"] = f"Classe {d['class_name']}"
+        else:
+            d["recipient_label"] = "Tots els alumnes"
+        out.append(d)
+    return jsonify(out)
+
+
+@app.get("/api/teacher/recipients")
+def teacher_recipients():
+    db = get_db()
+    students = db.execute(
+        "SELECT id, name, student_code, class_name FROM students ORDER BY name, id"
+    )
+    classes = db.execute("SELECT DISTINCT class_name FROM students ORDER BY class_name")
+    return jsonify(
+        students=[dict(r) for r in students],
+        classes=[r[0] for r in classes],
+    )
+
+
 @app.get("/api/teacher/stats")
 def stats():
     db = get_db()
@@ -271,7 +447,11 @@ def stats():
     sp = (cls,) if cls else ()
     students = db.execute(
         f"""SELECT s.id, s.name, s.student_code, s.class_name,
-           COUNT(DISTINCT CASE WHEN a.success=1 THEN a.mission_id END) AS completed,
+           COUNT(DISTINCT CASE WHEN a.success=1 AND a.id > COALESCE((
+               SELECT r.attempt_id FROM mission_resets r
+               WHERE r.student_id=a.student_id AND r.mission_id=a.mission_id
+               ORDER BY r.id DESC LIMIT 1), 0)
+               THEN a.mission_id END) AS completed,
            COUNT(CASE WHEN a.success=0 THEN 1 END) AS failed_attempts
            FROM students s LEFT JOIN attempts a ON a.student_id=s.id
            {sf} GROUP BY s.id ORDER BY s.id""", sp

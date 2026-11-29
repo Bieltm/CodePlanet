@@ -28,7 +28,40 @@
             <table id="students-table">
                 <thead><tr>
                     <th>Nom</th><th>ID</th><th>Classe</th><th>Missions completades</th>
-                    <th>Intents fallits</th><th>Assignar reforç</th>
+                    <th>Intents fallits</th><th>Assignar reforç</th><th>Bústia</th>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="buzon">
+        <h2>Bústia</h2>
+        <form id="message-form" class="message-form">
+            <label>Destinatari
+                <select id="message-target">
+                    <option value="student">Alumne</option>
+                    <option value="class">Classe</option>
+                    <option value="all">Tots els alumnes</option>
+                </select>
+            </label>
+            <label id="message-recipient-label">Tria
+                <select id="message-recipient"></select>
+            </label>
+            <label>Activitat (opcional)
+                <select id="message-mission"></select>
+            </label>
+            <label class="message-body-label">Missatge
+                <textarea id="message-body" maxlength="1000" rows="3" required></textarea>
+            </label>
+            <button type="submit" id="message-send">Enviar</button>
+        </form>
+        <p id="message-status" class="status" aria-live="polite"></p>
+
+        <h3>Missatges enviats</h3>
+        <div class="table-wrap">
+            <table id="messages-table">
+                <thead><tr>
+                    <th>Data</th><th>Destinatari</th><th>Activitat</th><th>Missatge</th><th>Lectura</th>
                 </tr></thead>
                 <tbody></tbody>
             </table>
