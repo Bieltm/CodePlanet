@@ -20,12 +20,9 @@
     return i === -1 ? levels.length - 1 : i;
   };
   let unlocked = firstPending(), activeLevel = unlocked;
-  // Una recomanació del professor desbloqueja i obre directament el seu nivell.
-  if (assignedLevels.includes(requested)) {
-    unlocked = Math.max(unlocked, requested);
-    activeLevel = requested;
-  }
-  const isAllowed = i => i <= unlocked || passed.includes(i);
+  // Una recomanació del professor desbloqueja només el seu nivell; ?level l'obre directament.
+  if (assignedLevels.includes(requested)) activeLevel = requested;
+  const isAllowed = i => i <= unlocked || passed.includes(i) || assignedLevels.includes(i);
   const levelLabel = i => levels[i].nom + (isAllowed(i) ? '' : ' · Bloquejat');
   // L'etiqueta i l'estat desactivat s'actualitzen junts en desbloquejar un nivell.
   function syncLevelOptions() {
