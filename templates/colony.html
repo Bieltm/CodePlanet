@@ -74,10 +74,9 @@
         font-size: clamp(.75rem, 1.4vw, 1rem);
     }
 
-    #base { --posicio: 14%; }
-    #hivernacle { --posicio: 38%; }
-    #magatzem { --posicio: 62%; }
-    #reactor { --posicio: 86%; }
+    #base { --posicio: 22%; }
+    #hivernacle { --posicio: 50%; }
+    #magatzem { --posicio: 80%; }
     #barra-progres {
         display: block;
         width: min(100%, 280px);
@@ -131,12 +130,12 @@
     .mapa button {
         top: 59%;
     }
-    .mapa:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit):has(#reactor.construit) {
+    .mapa:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) {
         border-color: #8ae6ba;
         box-shadow: 0 0 36px #8ae6ba55, 0 16px 50px #080b1280;
     }
 
-    body:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit):has(#reactor.construit) #progres {
+    body:has(#base.construit):has(#hivernacle.construit):has(#magatzem.construit) #progres {
         color: #baf8d8;
         font-weight: 700;
     }
@@ -165,8 +164,7 @@
 
     .mapa:has(#base.construit) + .insignies .insignia-base,
     .mapa:has(#hivernacle.construit) + .insignies .insignia-hivernacle,
-    .mapa:has(#magatzem.construit) + .insignies .insignia-magatzem,
-    .mapa:has(#reactor.construit) + .insignies .insignia-reactor {
+    .mapa:has(#magatzem.construit) + .insignies .insignia-magatzem {
         display: block;
     }
 
@@ -204,20 +202,18 @@
 <h2>Mapa de la colònia</h2>
 <p id="alumne" role="status"></p>
 <button type="button" id="tanca-sessio">Tanca la sessió</button>
-<p id="progres" role="status">0 de 4 edificis construïts · Comença per la Base</p>
-<progress id="barra-progres" max="4" value="0" aria-label="Progrés de la colònia"></progress>
+<p id="progres" role="status">0 de 3 edificis construïts · Comença per la Base</p>
+<progress id="barra-progres" max="3" value="0" aria-label="Progrés de la colònia"></progress>
 
 <div class="mapa">
     <button type="button" id="base">Base</button>
     <button type="button" id="hivernacle" disabled>Hivernacle · Bloquejat</button>
     <button type="button" id="magatzem" disabled>Magatzem · Bloquejat</button>
-    <button type="button" id="reactor" disabled>Reactor · Bloquejat</button>
 </div>
 <ul class="insignies" aria-label="Insígnies de la colònia">
     <li class="insignia-base">✓ Seqüències</li>
     <li class="insignia-hivernacle">✓ Bucles</li>
     <li class="insignia-magatzem">✓ Arrays i condicionals</li>
-    <li class="insignia-reactor">✓ Funcions</li>
 </ul>
 
 <section class="bustia" aria-labelledby="bustia-titol">

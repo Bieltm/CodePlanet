@@ -86,5 +86,4 @@ CREATE TABLE IF NOT EXISTS mission_resets (
 INSERT OR IGNORE INTO missions VALUES
     (1, 'Base central', 'sequences'),
     (2, 'Hivernacle', 'loops'),
-    (3, 'Magatzem', 'arrays_conditionals'),
-    (4, 'Reactor d’energia', 'functions');
+    (3, 'Magatzem', 'arrays_conditionals');
