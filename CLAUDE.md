@@ -1,0 +1,77 @@
+# CLAUDE.md · Context de CodePlanet
+
+Resum de context per continuar la feina si es perd la conversa o s'acaben els tokens. Llegeix-ho abans de tocar res i actualitza la secció «Estat actual» si canvia alguna cosa.
+
+## Què és CodePlanet
+Joc educatiu de programació. Python + Flask, SQLite, Jinja, JavaScript vanilla i CSS. Els alumnes componen programs en un editor i veuen una simulació determinista; un tutor IA (amb respostes de reserva) dona pistes i el professor consulta un informe.
+
+## Estructura
+- `app.py`: rutes Flask, sessió, API (`/api/attempts`, `/api/hint`, `/api/me`, `/api/teacher/*`) i llista blanca `ERRORS`.
+- `database.py`, `schema.sql`, `codeplanet.db`: persistència (alumnes, intents, missatges, classes del professor).
+- `ai.py`: tutor IA; `FALLBACK_HINTS` ha d'estar sincronitzat amb els codis d'error.
+- `templates/`: `index.html`, `challenge.html`, `colony.html`, `teacher.html`, `teacher-classes.html`.
+- `static/js/challenges.js`: **configuració de dades** de missions i nivells.
+- `static/js/simulator.js`: runner compartit (`CP.createRunner`); reprodueix frames precalculats.
+- `static/js/simulators/*.js`: un simulador per escenari (`robot`, `greenhouse`, `warehouse`, `reactor`, `lights`). API: `simulate`, `preview`, `renderPreview`, `mount`, `render`, `idle`.
+- `static/js/challenge.js`: controlador del repte: selector de nivells, editor, controls, previsualització, registre d'intents i pistes.
+- `static/css/challenge.css`: estils de l'editor i de les escenes.
+
+## Missions i nivells
+- La base de dades té **3 missions**, IDs 1, 2 i 3. No hi ha missió 0 ni nivell 3.
+- Cada missió té **3 nivells interns**: 0, 1 i 2 (`FINAL_LEVEL = 2` a `app.py`).
+- La configuració efectiva d'un nivell és `{ ...missió, ...nivell }`.
+- La missió només es compta com a completada en passar el nivell 2. El progrés per nivell es desa als intents i es passa a la pàgina amb `data-completed-levels`.
+
+### Repte 1 · Base central
+- **Nivell 0 · Robot**: 3 casos. El quart cas avançat es va eliminar perquè feia massa difícil. Editor `sequence`.
+- **Nivell 1 · Sala de control (llums)**: `encendre`/`apagar` amb paràmetres `roja|verda|blava`. `perCase: true`: cada cas s'executa per separat i cal modificar el programa abans del següent. Només l'últim cas registra l'èxit del nivell; els fallits de cada cas sí que es registren.
+- **Nivell 2 · Reactor d'energia (simple)**: sense temperatura ni `refredar`. Tres funcions (`generar_energia`, `connectar`, `activar_reactor`), 3 casos amb objectiu «almenys» i un sol programa que els resol tots. Camp `steps` amb el panell «Com resoldre-ho».
+
+### Reptes 2 i 3
+- Hivernacle (bucles, editor `slots`) i Centre logístic (condicionals, editor `slots`), amb 3 nivells cadascun.
+
+## Convencions importants
+- `withLevels()` etiqueta els casos amb `level`/`levelName` i els aplana a `m.cases`.
+- Un nivell pot tenir `example` (programa resolt amb `summary`; s'executa amb `cases[0]`), `rules`, `steps`, `hint`, `goal`, `functions`, `cases` i `perCase`.
+- Si canvies un codi d'error al client, actualitza **tres llocs**: `ERROR_MAP` a `challenge.js`, `ERRORS` a `app.py` i `FALLBACK_HINTS` a `ai.py`.
+- El text de l'opció del selector i el seu `disabled` s'actualitzen junts amb `syncLevelOptions()`; no canviis només `disabled`.
+- `paramLabel()` afegeix informació a l'etiqueta, però el valor de l'opció continua sent el paràmetre.
+
+## Flux de treball amb Git
+- Treballa sempre en una branca `feature/...` des de `main`. **No fer commits directament a `main`.**
+- El company també puja canvis: abans de fusionar, `git fetch origin` i comprova si `origin/main` ha avançat.
+- L'usuari demana explícitament el merge. No fusionar fins que ho digui.
+- Missatges de commit en català, per exemple: `Simplifica el reactor i afegeix passos i objectius clars`.
+
+### Estat actual
+- `main` conté: cas 4 eliminat (`8a35560`), llums cas per cas, reactor simple (`be20dd5`) i aquest `CLAUDE.md`.
+- Branques antiques que **no** s'han de fer servir com a base: `feature/nivell-1-llums` (`be42831`, encara té el 4t cas), `feature/nivells-0` (`613d4dc`), `feature/reactor-intuitivitat` (`b5b8b5f`). Si veus el cas 4, mira quina branca tens activa abans de canviar res.
+- El codi `OVERHEAT` es manté al backend per compatibilitat, però el reactor simple ja no el pot generar.
+
+## Comprovacions
+Fitxers de prova temporals (no estan al repo): `C:\Users\Biel\AppData\Local\Temp\opencode\`
+- `test_levels.js`: configuració, simuladors i runner.
+- `test_reactor_simple.js`: passos, objectiu visible i un programa per als 3 casos del reactor.
+- `test_lights_per_case.js`: flux cas per cas de les llums amb un DOM mínim.
+- `test_unlock_label.js`: etiqueta «Bloquejat» en desbloquejar un nivell.
+- `test_classe_alumne.py`: Flask, API, professor i progrés.
+
+Ordres (des de l'arrel del repo):
+```powershell
+node --check static/js/challenge.js
+node C:\Users\Biel\AppData\Local\Temp\opencode\test_levels.js
+node C:\Users\Biel\AppData\Local\Temp\opencode\test_reactor_simple.js
+node C:\Users\Biel\AppData\Local\Temp\opencode\test_lights_per_case.js
+node C:\Users\Biel\AppData\Local\Temp\opencode\test_unlock_label.js
+& .venv\Scripts\python.exe C:\Users\Biel\AppData\Local\Temp\opencode\test_classe_alumne.py
+```
+
+### Trucs per al DOM mínim dels tests Node
+- El `set textContent` ha de buidar `children` (com fa el navegador); si no, s'acumulen línies falses a `program-area`.
+- `classList` és un `Set` separat de la cadena `className`; comprova estats amb `classList.contains(...)`.
+- Es pot substituir `fetch` per registrar els cossos enviats a `/api/attempts`.
+
+## Problemes freqüents
+- Si el codi nou no es veu al navegador, recàrrega forçada (Ctrl+F5): els fitxers estàtics poden quedar en memòria.
+- Si un pas falla, mira primer quina branca i quin commit tens (`git status --short --branch`).
+- El `runner` acaba un intent quan l'últim cas falla o quan s'arriba a l'últim cas; en nivells `perCase` això s'ha de tenir en compte a `onFinish`.
