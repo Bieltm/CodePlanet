@@ -99,6 +99,25 @@ body {
 .plant.error small::before { content: "✕ "; color: var(--err); }
 .robot { justify-self: center; padding: .25rem .6rem; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 999px; font-size: 1.2rem; transition: grid-column .2s; }
 .robot.error { border-color: var(--err); }
+.scene-greenhouse { display: grid; gap: .9rem; justify-items: center; }
+.scene-greenhouse .hud { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.scene-greenhouse .chip { padding: .25rem .7rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; color: var(--accent-2); font: .85rem var(--code); }
+.scene-greenhouse .plant { position: relative; }
+.scene-greenhouse .plant.target { border-style: dashed; border-color: var(--warn); }
+.scene-greenhouse .plant-icon { display: inline-block; }
+.scene-greenhouse .plant.active .plant-icon { animation: fulla .45s ease; }
+.scene-greenhouse .plant.watered .plant-icon { animation: regada .55s ease; }
+.scene-greenhouse .robot { position: relative; z-index: 2; }
+.scene-greenhouse .robot-row { position: absolute; right: -.35rem; bottom: -.6rem; padding: .1rem .3rem; font-size: 1rem; }
+.scene-greenhouse .robot-row.here { animation: pasrobot .35s ease; }
+.greenhouse-rows { display: grid; gap: .55rem; width: min(100%, 34rem); }
+.plant-row { display: grid; grid-template-columns: auto repeat(var(--n), minmax(0, 1fr)); align-items: end; gap: .5rem; }
+.row-tag { align-self: center; color: var(--muted); font: .72rem var(--code); text-transform: uppercase; }
+.theme-patro .plant-list { background: linear-gradient(90deg, #fbbf2408 0 50%, #60a5fa08 50%); border-radius: var(--r-sm); }
+.theme-fileres .greenhouse-rows { padding: .6rem; background: repeating-linear-gradient(0deg, #4ade8008 0 1px, transparent 1px 44px); border: 1px dashed var(--border); border-radius: var(--r-sm); }
+@keyframes fulla { from { transform: scale(.7) rotate(-12deg); opacity: .55; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes regada { 0% { transform: translateY(-4px); } 60% { transform: translateY(2px) rotate(8deg); } 100% { transform: none; } }
+@keyframes pasrobot { from { transform: translateX(-8px); } to { transform: none; } }
 
 /* Repte 3 */
 .belt { display: flex; gap: .5rem; min-height: 4.2rem; padding: .6rem; overflow-x: auto; background: repeating-linear-gradient(90deg, #12202e 0 18px, #0e1a26 18px 36px); border: 1px solid var(--border); border-radius: var(--r-sm); }

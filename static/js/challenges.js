@@ -117,9 +117,56 @@
         update: { label: 'actualització', options: [['p2', 'i += 2'], ['p1', 'i += 1'], ['p0', 'i += 0']] }
       },
       levels: [
-        { nom: 'Nivell 0', cases: [{ n: 3 }, { n: 5 }, { n: 7 }] },
-        { nom: 'Nivell 1', cases: [{ n: 4 }, { n: 6 }, { n: 9 }] },
-        { nom: 'Nivell 2', cases: [{ n: 1 }, { n: 8 }, { n: 10 }] }
+        {
+          nom: 'Nivell 0',
+          theme: 'brots',
+          cases: [{ n: 3 }, { n: 5 }, { n: 7 }]
+        },
+        {
+          nom: 'Nivell 1',
+          title: 'Reg amb patró',
+          concept: 'PROGRAMACIÓ · BUCLES AMB PAS',
+          goal: 'Rega només les plantes que demani el cas: les dels índexs parells o els dels senars.',
+          hint: 'Tria on comença i de quant en quant avança i. No cal regar-les totes: fixa’t en el patró de cada cas.',
+          rules: ['Objectiu: només les plantes del patró', 'i = 0 és la primera planta · i = 1, la segona', 'i += 2 salta de dues en dues'],
+          theme: 'patro',
+          cases: [
+            { n: 4, objectiu: 'senars', mode: 'pattern' },
+            { n: 6, objectiu: 'parells', mode: 'pattern' },
+            { n: 9, objectiu: 'senars', mode: 'pattern' }
+          ]
+        },
+        {
+          nom: 'Nivell 2',
+          title: 'Reg per fileres',
+          concept: 'PROGRAMACIÓ · BUCLES NIATS',
+          goal: 'Rega cada planta de cada filera una sola vegada, passant d’una filera a la següent.',
+          hint: 'El bucle de dins recorre una filera i el de fora passa a la següent. Vigila com es reinicia i en començar cada filera.',
+          rules: ['f recorre les fileres · i recorre les plantes de la filera actual', 'En acabar una filera, cal passar a la següent', 'Cap planta pot quedar sense regar ni rebre aigua dues vegades'],
+          theme: 'fileres',
+          sim: 'greenhouse',
+          code: [
+            { parts: ['f = ', { slot: 'finit' }] },
+            { parts: ['while ', { slot: 'fcond' }, ':'] },
+            { indent: 1, parts: ['i = 0'] },
+            { indent: 1, parts: ['while ', { slot: 'icond' }, ':'] },
+            { indent: 2, parts: ['regar(fileres[f][i])'] },
+            { indent: 2, parts: [{ slot: 'iupdate' }] },
+            { indent: 1, parts: [{ slot: 'fupdate' }] }
+          ],
+          slots: {
+            finit:   { label: 'fila inicial', options: [['f1', '1'], ['f0', '0']] },
+            fcond:   { label: 'condició de la filera', options: [['fle', 'f <= len(fileres)'], ['fltm1', 'f < len(fileres)-1'], ['flt', 'f < len(fileres)']] },
+            icond:   { label: 'condició de la planta', options: [['ile', 'i <= len(fileres[f])'], ['iltm1', 'i < len(fileres[f])-1'], ['ilt', 'i < len(fileres[f])']] },
+            iupdate: { label: 'actualització de i', options: [['p2', 'i += 2'], ['p1', 'i += 1'], ['p0', 'i += 0']] },
+            fupdate: { label: 'actualització de f', options: [['p2', 'f += 2'], ['p0', 'f += 0'], ['p1', 'f += 1']] }
+          },
+          cases: [
+            { fileres: [[3, 3], [2, 4]], mode: 'rows' },
+            { fileres: [[1, 5], [4, 2]], mode: 'rows' },
+            { fileres: [[2, 2, 3]], mode: 'rows' }
+          ]
+        }
       ]
     }),
     3: withLevels({
